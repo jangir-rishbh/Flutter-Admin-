@@ -1,0 +1,250 @@
+import 'product_draft_codec.dart';
+import 'product_hydration_mapper.dart';
+import 'product_payload_builder.dart';
+import 'product_presets_and_models.dart';
+
+export 'product_presets_and_models.dart';
+
+class ProductFormState {
+  // Basic
+  String name;
+  String slug;
+  int? categoryId;
+  String brand;
+  String countryOfOrigin;
+  String status; // draft, active, archived
+  bool isVariableProduct;
+  String singleProductColour;
+  List<SingleProductSizeRow> singleProductSizes;
+
+  // Pricing & Inventory (root / non-size fallback)
+  String mrp;
+  String price;
+  String costPrice;
+  String pricingMode;
+  String sku;
+  String stock;
+  String lowStockAlert;
+  String stockStatus;
+
+  // Descriptions & Attributes
+  String shortDescription;
+  List<String> highlights;
+  String fullDescription;
+  List<SpecPair> specifications;
+  List<String> washCare;
+  List<String> packageContents;
+
+  // Media
+  List<MediaItem> media;
+  String productVideoUrl;
+
+  // Shipping
+  String shippingClass;
+  String weight;
+  String length;
+  String width;
+  String height;
+  String packageType;
+  bool fragile;
+  bool isFreeDelivery;
+
+  // Policies
+  String warrantyPeriod;
+  String returnPolicy;
+  List<String> serviceBadges;
+
+  // Filters & Category Attributes
+  List<String> tags;
+  String fabric;
+  String pattern;
+  String sleeve;
+  String neck;
+  String fit;
+  String occasion;
+  String season;
+  String colorFamily;
+  String soleMaterial;
+  String material;
+  String cardSlots;
+  String compartments;
+  String closureType;
+  String coinPocket;
+
+  ProductFormState({
+    this.name = '',
+    this.slug = '',
+    this.categoryId,
+    this.brand = 'Ma Baba Signature',
+    this.countryOfOrigin = 'India',
+    this.status = 'active',
+    this.isVariableProduct = false,
+    this.singleProductColour = '',
+    List<SingleProductSizeRow>? singleProductSizes,
+    this.mrp = '',
+    this.price = '',
+    this.costPrice = '',
+    this.pricingMode = 'same_price',
+    this.sku = '',
+    this.stock = '25',
+    this.lowStockAlert = '5',
+    this.stockStatus = 'in_stock',
+    this.shortDescription = '',
+    List<String>? highlights,
+    this.fullDescription = '',
+    List<SpecPair>? specifications,
+    List<String>? washCare,
+    List<String>? packageContents,
+    List<MediaItem>? media,
+    this.productVideoUrl = '',
+    this.shippingClass = 'Standard',
+    this.weight = '',
+    this.length = '',
+    this.width = '',
+    this.height = '',
+    this.packageType = 'Box',
+    this.fragile = false,
+    this.isFreeDelivery = false,
+    this.warrantyPeriod = 'No Warranty',
+    this.returnPolicy = '7 Days Return & Exchange',
+    List<String>? serviceBadges,
+    List<String>? tags,
+    this.fabric = '',
+    this.pattern = '',
+    this.sleeve = '',
+    this.neck = '',
+    this.fit = '',
+    this.occasion = '',
+    this.season = '',
+    this.colorFamily = '',
+    this.soleMaterial = '',
+    this.material = '',
+    this.cardSlots = '',
+    this.compartments = '',
+    this.closureType = '',
+    this.coinPocket = '',
+  })  : singleProductSizes = singleProductSizes ?? [],
+        highlights = highlights ?? [],
+        specifications = specifications ?? [],
+        washCare = washCare ?? [],
+        packageContents = packageContents ?? [],
+        media = media ?? [],
+        serviceBadges = serviceBadges ?? ['Cash on Delivery', '100% Original Product'],
+        tags = tags ?? [];
+
+  ProductFormState copyWithColourVariant({String? newColour}) {
+    final freshSizes = singleProductSizes.map((s) {
+      final cloned = s.copy();
+      cloned.sku = '';
+      return cloned;
+    }).toList();
+
+    return ProductFormState(
+      name: name,
+      slug: slug,
+      categoryId: categoryId,
+      brand: brand,
+      countryOfOrigin: countryOfOrigin,
+      status: status,
+      isVariableProduct: isVariableProduct,
+      singleProductColour: newColour ?? '',
+      singleProductSizes: freshSizes,
+      mrp: mrp,
+      price: price,
+      costPrice: costPrice,
+      pricingMode: pricingMode,
+      sku: '',
+      stock: stock,
+      lowStockAlert: lowStockAlert,
+      stockStatus: stockStatus,
+      shortDescription: shortDescription,
+      highlights: List<String>.from(highlights),
+      fullDescription: fullDescription,
+      specifications: specifications.map((e) => SpecPair(key: e.key, value: e.value)).toList(),
+      washCare: List<String>.from(washCare),
+      packageContents: List<String>.from(packageContents),
+      media: <MediaItem>[],
+      productVideoUrl: productVideoUrl,
+      shippingClass: shippingClass,
+      weight: weight,
+      length: length,
+      width: width,
+      height: height,
+      packageType: packageType,
+      fragile: fragile,
+      isFreeDelivery: isFreeDelivery,
+      warrantyPeriod: warrantyPeriod,
+      returnPolicy: returnPolicy,
+      serviceBadges: List<String>.from(serviceBadges),
+      tags: List<String>.from(tags),
+      fabric: fabric,
+      pattern: pattern,
+      sleeve: sleeve,
+      neck: neck,
+      fit: fit,
+      occasion: occasion,
+      season: season,
+      colorFamily: newColour ?? '',
+      soleMaterial: soleMaterial,
+      material: material,
+      cardSlots: cardSlots,
+      compartments: compartments,
+      closureType: closureType,
+      coinPocket: coinPocket,
+    );
+  }
+
+  List<String> validate({required List<ProductFormState> linked}) {
+    final errors = <String>[];
+    if (name.trim().isEmpty) errors.add('Product Name is required');
+    if (categoryId == null) errors.add('Category must be selected');
+
+    final hasAnyPhoto = linked.any((item) => item.media.any((m) => m.url.isNotEmpty || m.bytes != null));
+    if (!hasAnyPhoto) errors.add('At least 1 product photo is required');
+
+    for (int idx = 0; idx < linked.length; idx++) {
+      final item = linked[idx];
+      final label = linked.length > 1
+          ? (item.singleProductColour.trim().isNotEmpty ? item.singleProductColour.trim() : 'Variant ${idx + 1}')
+          : '';
+      final prefix = label.isNotEmpty ? '[$label] ' : '';
+
+      if (item.singleProductSizes.isNotEmpty) {
+        final hasValidPrice = item.singleProductSizes.any((s) => (double.tryParse(s.price.trim()) ?? 0) > 0);
+        if (!hasValidPrice) errors.add('${prefix}Enter a selling price for selected sizes');
+      } else {
+        if ((double.tryParse(item.price.trim()) ?? 0) <= 0) {
+          errors.add('${prefix}Selling Price (₹) must be greater than 0');
+        }
+      }
+    }
+    return errors;
+  }
+
+  static List<ProductFormState> listFromProductJson(Map<String, dynamic> p) =>
+      hydrateProductsFromJson(p);
+
+  static Map<String, dynamic> buildApiPayload({
+    required ProductFormState root,
+    required List<ProductFormState> linkedVariants,
+    bool forceDraft = false,
+  }) =>
+      buildProductApiPayload(
+        root: root,
+        linkedVariants: linkedVariants,
+        forceDraft: forceDraft,
+      );
+
+  Map<String, dynamic> toDraftJson() => ProductDraftCodec.toDraftJson(this);
+
+  static ProductFormState fromDraftJson(Map<String, dynamic> m) =>
+      ProductDraftCodec.fromDraftJson(m);
+
+  static Future<void> saveLocalDraft(List<ProductFormState> linked) =>
+      ProductDraftCodec.saveLocalDraft(linked);
+
+  static Future<List<ProductFormState>?> loadLocalDraft() =>
+      ProductDraftCodec.loadLocalDraft();
+
+  static Future<void> clearLocalDraft() => ProductDraftCodec.clearLocalDraft();
+}

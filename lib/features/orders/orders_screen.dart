@@ -1,0 +1,228 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../core/config/app_config.dart';
+import '../../core/network/api_client.dart';
+import '../../core/theme/app_theme.dart';
+import '../../shared/widgets/admin_shell.dart';
+import '../../shared/widgets/horizontal_scroll_box.dart';
+import '../../shared/widgets/status_badge.dart';
+
+class OrdersScreen extends StatefulWidget {
+  const OrdersScreen({super.key});
+
+  @override
+  State<OrdersScreen> createState() => _OrdersScreenState();
+}
+
+class _OrdersScreenState extends State<OrdersScreen> {
+  final _searchCtrl = TextEditingController();
+  List<Map<String, dynamic>> _orders = [];
+  bool _loading = true;
+  String _statusFilter = '';
+  String _paymentFilter = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() => _loading = true);
+    try {
+      final res = await ApiClient.instance.dio.get('/admin/orders', queryParameters: {
+        if (_statusFilter.isNotEmpty) 'status': _statusFilter,
+        if (_paymentFilter.isNotEmpty) 'payment': _paymentFilter,
+        if (_searchCtrl.text.trim().isNotEmpty) 'search': _searchCtrl.text.trim(),
+      });
+      final json = ApiClient.unwrapMap(res);
+      final raw = (json['data'] as List?) ?? [];
+      if (mounted) {
+        setState(() => _orders = raw.map((e) => Map<String, dynamic>.from(e as Map)).toList());
+      }
+    } catch (e) {
+      if (mounted) showAppToast(context, 'Failed to load orders: $e', isError: true);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        AdminPageHeader(
+          title: 'Orders',
+          subtitle: 'Track, fulfill, ship, and manage customer orders.',
+          actions: [
+            OutlinedButton.icon(
+              onPressed: _load,
+              icon: const Icon(Icons.refresh_rounded, size: 16),
+              label: const Text('Refresh'),
+            ),
+          ],
+        ),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(24),
+            children: [
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Wrap(
+                    spacing: 12,
+                    runSpacing: 12,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      SizedBox(
+                        width: 260,
+                        child: TextField(
+                          controller: _searchCtrl,
+                          onSubmitted: (_) => _load(),
+                          decoration: InputDecoration(
+                            hintText: 'Search by Order ID...',
+                            prefixIcon: Icon(Icons.search_rounded, size: 18, color: context.colors.textMuted),
+                            suffixIcon: IconButton(
+                              icon: const Icon(Icons.arrow_forward_rounded, size: 16),
+                              onPressed: _load,
+                            ),
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 180,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _statusFilter,
+                          decoration: const InputDecoration(labelText: 'Order Status'),
+                          items: const [
+                            DropdownMenuItem(value: '', child: Text('All Statuses')),
+                            DropdownMenuItem(value: 'Placed', child: Text('Placed')),
+                            DropdownMenuItem(value: 'Confirmed', child: Text('Confirmed')),
+                            DropdownMenuItem(value: 'Shipped', child: Text('Shipped')),
+                            DropdownMenuItem(value: 'Delivered', child: Text('Delivered')),
+                            DropdownMenuItem(value: 'Cancelled', child: Text('Cancelled')),
+                            DropdownMenuItem(value: 'Returned', child: Text('Returned')),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _statusFilter = v ?? '');
+                            _load();
+                          },
+                        ),
+                      ),
+                      SizedBox(
+                        width: 180,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _paymentFilter,
+                          decoration: const InputDecoration(labelText: 'Payment Status'),
+                          items: const [
+                            DropdownMenuItem(value: '', child: Text('All Payments')),
+                            DropdownMenuItem(value: 'Paid', child: Text('Paid')),
+                            DropdownMenuItem(value: 'Pending', child: Text('Pending')),
+                            DropdownMenuItem(value: 'Refunded', child: Text('Refunded')),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _paymentFilter = v ?? '');
+                            _load();
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 18),
+              Card(
+                clipBehavior: Clip.antiAlias,
+                child: _loading
+                    ? const Padding(padding: EdgeInsets.all(48), child: Center(child: CircularProgressIndicator()))
+                    : _orders.isEmpty
+                        ? Padding(
+                            padding: const EdgeInsets.all(48),
+                            child: Center(
+                              child: Text('No orders match your filter.', style: TextStyle(color: context.colors.textMuted)),
+                            ),
+                          )
+                        : LayoutBuilder(
+                            builder: (context, tc) {
+                              final minW = tc.maxWidth > 960 ? tc.maxWidth : 960.0;
+                              final c = context.colors;
+                              return HorizontalScrollBox(
+                                child: ConstrainedBox(
+                                  constraints: BoxConstraints(minWidth: minW),
+                                  child: DataTable(
+                                    columnSpacing: 20,
+                                    horizontalMargin: 20,
+                                    headingRowHeight: 44,
+                                    dataRowMinHeight: 56,
+                                    dataRowMaxHeight: 62,
+                                    headingRowColor: WidgetStateProperty.all(c.surfaceSubtle),
+                                    columns: [
+                                      DataColumn(label: Text('ORDER', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
+                                      DataColumn(label: Text('CUSTOMER', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
+                                      DataColumn(label: Text('ITEMS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
+                                      DataColumn(label: Text('TOTAL', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
+                                      DataColumn(label: Text('PAYMENT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
+                                      DataColumn(label: Text('ORDER STATUS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
+                                      DataColumn(label: Text('DATE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
+                                      DataColumn(label: Text('ACTION', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
+                                    ],
+                                    rows: _orders.map((o) {
+                                      final id = o['id'].toString();
+                                      return DataRow(
+                                        onSelectChanged: (_) => context.go('/orders/$id'),
+                                        cells: [
+                                          DataCell(Text((o['orderNumber'] ?? '#$id').toString(),
+                                              style: TextStyle(fontWeight: FontWeight.w700, color: c.primary))),
+                                          DataCell(Column(
+                                            mainAxisAlignment: MainAxisAlignment.center,
+                                            crossAxisAlignment: CrossAxisAlignment.start,
+                                            children: [
+                                              Text((o['customerName'] ?? 'Guest').toString(),
+                                                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                                              Text((o['customerEmail'] ?? '').toString(),
+                                                  style: TextStyle(fontSize: 11, color: c.textMuted)),
+                                            ],
+                                          )),
+                                          DataCell(Text('${o['lineItemsCount'] ?? o['productsCount'] ?? 1} pcs',
+                                              style: const TextStyle(fontSize: 12.5))),
+                                          DataCell(Text(AppConfig.formatInr(o['totalAmount'] as num? ?? 0),
+                                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700))),
+                                          DataCell(Row(
+                                            mainAxisSize: MainAxisSize.min,
+                                            children: [
+                                              Text('${o['paymentMethod'] ?? 'COD'} • ',
+                                                  style: TextStyle(fontSize: 11.5, color: c.textMuted)),
+                                              StatusBadge(status: (o['paymentStatus'] ?? 'Pending').toString()),
+                                            ],
+                                          )),
+                                          DataCell(StatusBadge(status: (o['orderStatus'] ?? 'Placed').toString())),
+                                          DataCell(Text(AppConfig.formatDate(o['createdAt']?.toString()),
+                                              style: TextStyle(fontSize: 12, color: c.textMuted))),
+                                          DataCell(
+                                            TextButton(
+                                              onPressed: () => context.go('/orders/$id'),
+                                              child: const Text('Manage →'),
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    }).toList(),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
