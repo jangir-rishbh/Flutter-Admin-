@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../product_form_state.dart';
 import '../single_product_size_section.dart';
+import '../widgets/owner_profit_desk.dart';
 import 'section_card_shell.dart';
 
 class PricingInventorySection extends StatelessWidget {
@@ -27,11 +28,18 @@ class PricingInventorySection extends StatelessWidget {
       title: 'Pricing, Sizes & Stock ($cLabel)',
       subtitle: 'Select sizes, bulk fill MRP/Selling price & manage stock & garment measurements',
       icon: Icons.straighten_outlined,
-      child: SingleProductSizeSection(
-        form: active,
-        availableSizes: availableSizes,
-        measurementColumns: measurementColumns,
-        onChanged: onChanged,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SingleProductSizeSection(
+            form: active,
+            availableSizes: availableSizes,
+            measurementColumns: measurementColumns,
+            onChanged: onChanged,
+          ),
+          const SizedBox(height: 16),
+          OwnerProfitDesk(active: active),
+        ],
       ),
     );
   }

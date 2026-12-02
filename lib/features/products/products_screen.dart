@@ -1,13 +1,14 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
-import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/admin_shell.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/horizontal_scroll_box.dart';
 import '../../shared/widgets/kpi_card.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../../shared/widgets/table_skeleton_loader.dart';
+import 'catalog_meta_cache.dart';
 import 'product_form_dialog.dart';
 import 'products_repository.dart';
 
@@ -63,16 +64,10 @@ class _ProductsScreenState extends State<ProductsScreen> {
   }
 
   Future<void> _loadCategories() async {
-    try {
-      final res = await ApiClient.instance.dio.get('/admin/categories');
-      final json = ApiClient.unwrapMap(res);
-      final raw = (json['data'] as List?) ?? [];
-      if (mounted) {
-        setState(() {
-          _categories = raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
-        });
-      }
-    } catch (_) {}
+    final snap = await CatalogMetaCache.instance.getMeta();
+    if (mounted) {
+      setState(() => _categories = snap.categories);
+    }
   }
 
   Future<void> _loadPage(int pageToLoad, {bool initial = false, bool refresh = false}) async {
@@ -129,14 +124,45 @@ class _ProductsScreenState extends State<ProductsScreen> {
     });
   }
 
-  Future<void> _openForm({int? productId}) async {
+  Future<void> _openForm({int? productId, int? cloneFromId}) async {
     final result = await showDialog<Map<String, dynamic>>(
       context: context,
       barrierDismissible: false,
-      builder: (_) => ProductFormDialog(productId: productId, categories: _categories),
+      builder: (_) => ProductFormDialog(
+        productId: productId,
+        cloneFromProductId: cloneFromId,
+        categories: _categories,
+      ),
     );
-    if (result != null) {
-      await _loadPage(1, initial: true, refresh: true);
+    if (result != null && mounted) {
+      // Optimistic table patch first for 0ms visual feedback, then refresh summary quietly
+      final savedId = (result['id'] as num?)?.toInt();
+      setState(() {
+        final existingIdx = _products.indexWhere((p) => (p['id'] as num?)?.toInt() == savedId);
+        if (existingIdx >= 0) {
+          _products[existingIdx] = result;
+        } else {
+          _products = [result, ..._products];
+          _total += 1;
+        }
+      });
+      unawaited(_loadPage(1, initial: false, refresh: true));
+    }
+  }
+
+  Future<void> _toggleProductStatus(Map<String, dynamic> p) async {
+    final id = (p['id'] as num).toInt();
+    final cur = (p['status'] ?? 'active').toString().toLowerCase();
+    final next = cur == 'active' ? 'draft' : 'active';
+    setState(() => p['status'] = next);
+    try {
+      await ProductsRepository.instance.updateProduct(id, {'status': next});
+      if (mounted) showAppToast(context, 'Status changed to ${next.toUpperCase()}');
+    } catch (e) {
+      if (mounted) {
+        setState(() => p['status'] = cur);
+        showAppToast(context, 'Failed to toggle status: $e', isError: true);
+      }
     }
   }
 
@@ -323,10 +349,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
               Card(
                 clipBehavior: Clip.antiAlias,
                 child: _loading
-                    ? const Padding(
-                        padding: EdgeInsets.all(48),
-                        child: Center(child: CircularProgressIndicator()),
-                      )
+                    ? const TableSkeletonLoader(rows: 6)
                     : _products.isEmpty
                         ? Padding(
                             padding: const EdgeInsets.all(48),
@@ -494,7 +517,16 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                                   ),
                                                 ),
                                               ),
-                                              DataCell(StatusBadge(status: (p['status'] ?? 'active').toString())),
+                                              DataCell(
+                                                InkWell(
+                                                  borderRadius: BorderRadius.circular(999),
+                                                  onTap: () => _toggleProductStatus(p),
+                                                  child: Tooltip(
+                                                    message: 'Tap to toggle Active / Draft',
+                                                    child: StatusBadge(status: (p['status'] ?? 'active').toString()),
+                                                  ),
+                                                ),
+                                              ),
                                               DataCell(
                                                 Text(
                                                   isVar ? 'Variable ($vCount)' : 'Single',
@@ -509,6 +541,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                                       tooltip: 'Edit Product',
                                                       icon: Icon(Icons.edit_outlined, size: 18, color: c.primary),
                                                       onPressed: () => _openForm(productId: id),
+                                                    ),
+                                                    IconButton(
+                                                      tooltip: 'Clone / Duplicate Product',
+                                                      icon: Icon(Icons.copy_all_outlined, size: 18, color: c.textSecondary),
+                                                      onPressed: () => _openForm(cloneFromId: id),
                                                     ),
                                                     IconButton(
                                                       tooltip: 'Delete Product',

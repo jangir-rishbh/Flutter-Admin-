@@ -5,6 +5,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/admin_shell.dart';
 import '../../shared/widgets/status_badge.dart';
+import 'widgets/order_invoice_modal.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final String orderId;
@@ -149,6 +150,18 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               icon: const Icon(Icons.arrow_back, size: 16),
               label: const Text('All Orders'),
             ),
+            if (o != null) ...[
+              OutlinedButton.icon(
+                onPressed: () => showOrderInvoiceModal(context, o),
+                icon: const Icon(Icons.receipt_long_outlined, size: 16),
+                label: const Text('Tax Invoice'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => showOrderInvoiceModal(context, o, startAsLabel: true),
+                icon: const Icon(Icons.qr_code_2_rounded, size: 16),
+                label: const Text('Shipping Label'),
+              ),
+            ],
             OutlinedButton.icon(
               onPressed: _load,
               icon: const Icon(Icons.refresh_rounded, size: 16),

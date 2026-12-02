@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../core/auth/auth_service.dart';
@@ -86,6 +87,75 @@ class _AdminShellState extends State<AdminShell> {
   bool _isActive(String itemRoute) {
     if (itemRoute == '/') return widget.currentPath == '/';
     return widget.currentPath == itemRoute || widget.currentPath.startsWith('$itemRoute/');
+  }
+
+  Future<void> _openQuickSearch() async {
+    final searchCtrl = TextEditingController();
+    final route = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        String query = '';
+        return StatefulBuilder(
+          builder: (ctx, setDlg) {
+            final q = query.trim().toLowerCase();
+            final matches = q.isEmpty
+                ? adminNavItems
+                : adminNavItems.where((n) {
+                    return n.label.toLowerCase().contains(q) ||
+                        n.section.toLowerCase().contains(q) ||
+                        n.route.toLowerCase().contains(q);
+                  }).toList();
+            return AlertDialog(
+              titlePadding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+              contentPadding: const EdgeInsets.fromLTRB(20, 4, 20, 16),
+              title: TextField(
+                controller: searchCtrl,
+                autofocus: true,
+                onChanged: (v) => setDlg(() => query = v),
+                onSubmitted: (_) {
+                  if (matches.isNotEmpty) Navigator.of(ctx).pop(matches.first.route);
+                },
+                decoration: const InputDecoration(
+                  hintText: 'Jump to page (Products, Orders, Categories, Inventory...)',
+                  prefixIcon: Icon(Icons.search_rounded, size: 19),
+                  isDense: true,
+                ),
+              ),
+              content: SizedBox(
+                width: 440,
+                height: 320,
+                child: matches.isEmpty
+                    ? Center(
+                        child: Text('No matching pages', style: TextStyle(color: ctx.colors.textMuted)),
+                      )
+                    : ListView.separated(
+                        itemCount: matches.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 4),
+                        itemBuilder: (ctx, i) {
+                          final item = matches[i];
+                          final active = _isActive(item.route);
+                          return ListTile(
+                            dense: true,
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            tileColor: active ? ctx.colors.primarySoft : null,
+                            leading: Icon(item.icon, size: 19, color: active ? ctx.colors.primary : ctx.colors.textSecondary),
+                            title: Text(item.label, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13.5)),
+                            subtitle: Text('${item.section} • ${item.route}', style: TextStyle(fontSize: 11, color: ctx.colors.textMuted)),
+                            trailing: const Icon(Icons.keyboard_return_rounded, size: 15),
+                            onTap: () => Navigator.of(ctx).pop(item.route),
+                          );
+                        },
+                      ),
+              ),
+            );
+          },
+        );
+      },
+    );
+    searchCtrl.dispose();
+    if (route != null && mounted) {
+      context.go(route);
+    }
   }
 
   Future<void> _handleLogout() async {
@@ -340,54 +410,104 @@ class _AdminShellState extends State<AdminShell> {
             ),
           ),
           const SizedBox(width: 12),
-          const MaBabaLogo(size: 32),
-          const SizedBox(width: 10),
-          Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Ma Baba Cloth Store',
-                style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.textPrimary),
-              ),
-              Text(
-                'AdminStore Management Console',
-                style: TextStyle(fontSize: 11, color: c.textMuted, fontWeight: FontWeight.w500),
-              ),
-            ],
-          ),
-          const SizedBox(width: 14),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
-            decoration: BoxDecoration(
-              color: isLocal ? c.successSoft : c.infoSoft,
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(color: (isLocal ? c.success : c.info).withValues(alpha: 0.3)),
-            ),
+          Expanded(
             child: Row(
-              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 6,
-                  height: 6,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: isLocal ? c.success : c.info,
+                const MaBabaLogo(size: 32),
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Ma Baba Cloth Store',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w800, color: c.textPrimary),
+                      ),
+                      Text(
+                        'AdminStore Management Console',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(fontSize: 11, color: c.textMuted, fontWeight: FontWeight.w500),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 6),
-                Text(
-                  isLocal ? 'Local • SQLite' : 'Production • Supabase',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: isLocal ? c.success : c.info,
+                const SizedBox(width: 10),
+                Flexible(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isLocal ? c.successSoft : c.infoSoft,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: (isLocal ? c.success : c.info).withValues(alpha: 0.3)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: isLocal ? c.success : c.info,
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            isLocal ? 'Local • SQLite' : 'Production • Supabase',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700,
+                              color: isLocal ? c.success : c.info,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: _openQuickSearch,
+            borderRadius: BorderRadius.circular(10),
+            child: Container(
+              height: 34,
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              decoration: BoxDecoration(
+                color: c.surfaceSubtle,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: c.border),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.search_rounded, size: 15, color: c.textMuted),
+                  const SizedBox(width: 6),
+                  Text('Jump', style: TextStyle(fontSize: 11.5, color: c.textMuted)),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: c.surface,
+                      borderRadius: BorderRadius.circular(5),
+                      border: Border.all(color: c.border),
+                    ),
+                    child: Text('Ctrl+K', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: c.textSecondary)),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
           const ThemeModePill(),
           if (user != null) ...[
             const SizedBox(width: 14),
@@ -433,74 +553,88 @@ class _AdminShellState extends State<AdminShell> {
     final isWide = MediaQuery.sizeOf(context).width >= 1024;
     final c = context.colors;
 
-    return Scaffold(
-      key: _scaffoldKey,
-      backgroundColor: c.bg,
-      drawer: isWide ? null : Drawer(child: _buildSidebarContent(inDrawer: true)),
-      appBar: isWide
-          ? null
-          : AppBar(
-              backgroundColor: c.surface,
-              surfaceTintColor: Colors.transparent,
-              elevation: 0,
-              bottom: PreferredSize(
-                preferredSize: const Size.fromHeight(1),
-                child: Divider(height: 1, color: c.border),
-              ),
-              leading: IconButton(
-                icon: Icon(Icons.menu_rounded, color: c.textPrimary),
-                onPressed: () => _scaffoldKey.currentState?.openDrawer(),
-              ),
-              titleSpacing: 0,
-              title: Row(
-                children: [
-                  const MaBabaLogo(size: 28),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: Text(
-                      'Ma Baba Admin',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: c.textPrimary, fontSize: 15, fontWeight: FontWeight.w800),
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): _openQuickSearch,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true): _openQuickSearch,
+      },
+      child: Focus(
+        autofocus: false,
+        child: Scaffold(
+          key: _scaffoldKey,
+          backgroundColor: c.bg,
+          drawer: isWide ? null : Drawer(child: _buildSidebarContent(inDrawer: true)),
+          appBar: isWide
+              ? null
+              : AppBar(
+                  backgroundColor: c.surface,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 0,
+                  bottom: PreferredSize(
+                    preferredSize: const Size.fromHeight(1),
+                    child: Divider(height: 1, color: c.border),
+                  ),
+                  leading: IconButton(
+                    icon: Icon(Icons.menu_rounded, color: c.textPrimary),
+                    onPressed: () => _scaffoldKey.currentState?.openDrawer(),
+                  ),
+                  titleSpacing: 0,
+                  title: Row(
+                    children: [
+                      const MaBabaLogo(size: 28),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Ma Baba Admin',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: c.textPrimary, fontSize: 15, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                  actions: [
+                    IconButton(
+                      tooltip: 'Quick Jump (Ctrl+K)',
+                      icon: Icon(Icons.search_rounded, color: c.textPrimary, size: 20),
+                      onPressed: _openQuickSearch,
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.only(right: 12),
+                      child: Center(child: ThemeModePill(compact: true)),
+                    ),
+                  ],
+                ),
+          body: Row(
+            children: [
+              if (isWide)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  width: _sidebarVisible ? (_collapsed ? 76.0 : 252.0) : 0.0,
+                  child: ClipRect(
+                    child: OverflowBox(
+                      alignment: Alignment.centerLeft,
+                      minWidth: _collapsed ? 76.0 : 252.0,
+                      maxWidth: _collapsed ? 76.0 : 252.0,
+                      child: _buildSidebarContent(),
                     ),
                   ),
-                ],
-              ),
-              actions: const [
-                Padding(
-                  padding: EdgeInsets.only(right: 12),
-                  child: Center(child: ThemeModePill(compact: true)),
                 ),
-              ],
-            ),
-      body: Row(
-        children: [
-          if (isWide)
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              curve: Curves.easeOutCubic,
-              width: _sidebarVisible ? (_collapsed ? 76.0 : 252.0) : 0.0,
-              child: ClipRect(
-                child: OverflowBox(
-                  alignment: Alignment.centerLeft,
-                  minWidth: _collapsed ? 76.0 : 252.0,
-                  maxWidth: _collapsed ? 76.0 : 252.0,
-                  child: _buildSidebarContent(),
+              Expanded(
+                child: SafeArea(
+                  top: !isWide,
+                  child: Column(
+                    children: [
+                      if (isWide) _buildDesktopTopHeader(context),
+                      Expanded(child: widget.child),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          Expanded(
-            child: SafeArea(
-              top: !isWide,
-              child: Column(
-                children: [
-                  if (isWide) _buildDesktopTopHeader(context),
-                  Expanded(child: widget.child),
-                ],
-              ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

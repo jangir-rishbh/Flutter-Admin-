@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
+import 'catalog_meta_cache.dart';
 import 'form/brand_modal.dart';
 import 'form/category_wizard_step.dart';
+import 'form/image_compression_service.dart';
 import 'form/photo_studio_step.dart';
 import 'form/product_form_state.dart';
 import 'form/product_meta_helpers.dart';
@@ -14,11 +15,13 @@ import 'products_repository.dart';
 
 class ProductFormDialog extends StatefulWidget {
   final int? productId; // null = Create Wizard, non-null = Edit Step 3
+  final int? cloneFromProductId; // non-null = Duplicate existing product as new Draft
   final List<Map<String, dynamic>> categories;
 
   const ProductFormDialog({
     super.key,
     this.productId,
+    this.cloneFromProductId,
     required this.categories,
   });
 
@@ -62,7 +65,15 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   @override
   void initState() {
     super.initState();
-    _step = _isEditMode ? ProductFormStep.details : ProductFormStep.category;
+    _step = (_isEditMode || widget.cloneFromProductId != null)
+        ? ProductFormStep.details
+        : ProductFormStep.category;
+    final snap = CatalogMetaCache.instance.cachedSnapshot;
+    if (snap != null) {
+      _variables = snap.variables;
+      _attributes = snap.attributes;
+      _brands = snap.brands;
+    }
     _rebuildMetadataCaches();
     _initialize();
   }
@@ -77,11 +88,21 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   }
 
   Future<void> _initialize() async {
-    setState(() => _loading = true);
+    final canSkipSpinner = !_isEditMode &&
+        widget.cloneFromProductId == null &&
+        CatalogMetaCache.instance.hasFreshData;
+    if (!canSkipSpinner) {
+      setState(() => _loading = true);
+    }
+    unawaited(ProductsRepository.instance.warmSignature());
     try {
+      final sourceId = widget.productId ?? widget.cloneFromProductId;
       await Future.wait([
         _loadCatalogMeta(),
-        if (_isEditMode) _loadExistingProduct() else _checkLocalDraft(),
+        if (sourceId != null)
+          _loadExistingProduct(sourceId, isClone: widget.cloneFromProductId != null)
+        else
+          _checkLocalDraft(),
       ]);
     } finally {
       if (mounted) {
@@ -93,47 +114,35 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   }
 
   Future<void> _loadCatalogMeta() async {
-    Future<dynamic> safeGet(String path) async {
-      try {
-        return await ApiClient.instance.dio.get(path);
-      } catch (_) {
-        return null;
-      }
-    }
-
-    try {
-      final results = await Future.wait([
-        safeGet('/admin/variables'),
-        safeGet('/admin/attributes'),
-        safeGet('/admin/brands'),
-      ]);
-
-      final varsRes = results[0];
-      if (varsRes != null) {
-        final j = ApiClient.unwrapMap(varsRes);
-        _variables = ((j['data'] as List?) ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-      }
-      final attrsRes = results[1];
-      if (attrsRes != null) {
-        final j = ApiClient.unwrapMap(attrsRes);
-        _attributes = ((j['data'] as List?) ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-      }
-      final brandsRes = results[2];
-      if (brandsRes != null) {
-        final j = ApiClient.unwrapMap(brandsRes);
-        _brands = ((j['data'] as List?) ?? []).whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
-      }
-    } catch (_) {}
+    final snap = await CatalogMetaCache.instance.getMeta();
+    _variables = snap.variables;
+    _attributes = snap.attributes;
+    _brands = snap.brands;
   }
 
-  Future<void> _loadExistingProduct() async {
+  Future<void> _loadExistingProduct(int id, {bool isClone = false}) async {
     try {
-      final data = await ProductsRepository.instance.fetchProductById(widget.productId!);
+      final data = await ProductsRepository.instance.fetchProductById(id);
       final list = ProductFormState.listFromProductJson(data);
       if (list.isNotEmpty) {
+        if (isClone) {
+          for (int idx = 0; idx < list.length; idx++) {
+            final item = list[idx];
+            if (idx == 0) {
+              item.name = '${item.name} (Copy)';
+              item.slug = '${productSlugify(item.name)}-${DateTime.now().millisecondsSinceEpoch % 1000}';
+              item.status = 'draft';
+            }
+            item.sku = '';
+            for (final sz in item.singleProductSizes) {
+              sz.sku = '';
+            }
+          }
+        } else {
+          _slugManuallyEdited = true;
+        }
         _linkedProducts = list;
         _activeIndex = 0;
-        _slugManuallyEdited = true;
       }
     } catch (e) {
       if (mounted) {
@@ -192,49 +201,101 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   }
 
   Future<void> _uploadToSlot(int slotIndex, Uint8List bytes, String filename) async {
-    final target = _active;
-    final media = List<MediaItem>.from(target.media);
-    final tempId = 'local-${DateTime.now().microsecondsSinceEpoch}-$slotIndex';
-    final localItem = MediaItem(
-      id: tempId,
-      url: '',
-      bytes: bytes,
-      filename: filename,
-      isMain: slotIndex == 0 || media.isEmpty,
-      uploading: false,
-    );
+    try {
+      final processed = await ImageCompressionService.process(bytes, filename);
+      if (!mounted) return;
+      final target = _active;
+      if (processed.sha256.isNotEmpty &&
+          target.media.asMap().entries.any((e) => e.key != slotIndex && e.value.sha256 == processed.sha256)) {
+        showAppToast(context, 'Duplicate image detected — yeh photo pehle se selected hai.', isError: true);
+        return;
+      }
 
-    while (media.length <= slotIndex) {
-      media.add(MediaItem(id: 'pad-${media.length}', url: ''));
+      final media = List<MediaItem>.from(target.media);
+      final tempId = 'local-${DateTime.now().microsecondsSinceEpoch}-$slotIndex';
+      final localItem = MediaItem(
+        id: tempId,
+        url: '',
+        bytes: processed.bytes,
+        filename: processed.filename,
+        isMain: slotIndex == 0 || media.isEmpty,
+        uploading: false,
+        originalSizeBytes: processed.originalSizeBytes,
+        compressedSizeBytes: processed.compressedSizeBytes,
+        width: processed.width,
+        height: processed.height,
+        ratioLabel: processed.ratioLabel,
+        sha256: processed.sha256,
+        warnings: processed.warnings,
+      );
+
+      while (media.length <= slotIndex) {
+        media.add(MediaItem(id: 'pad-${media.length}', url: ''));
+      }
+      media[slotIndex] = localItem;
+      media.removeWhere((m) => m.url.isEmpty && m.bytes == null);
+      setState(() => target.media = media);
+      _validationNotifier.value = _root.validate(linked: _linkedProducts);
+      _scheduleDraftSave();
+
+      if (processed.savedPercent >= 15) {
+        showAppToast(
+          context,
+          'Optimized: ${ImageCompressionService.formatBytes(processed.originalSizeBytes)} → ${ImageCompressionService.formatBytes(processed.compressedSizeBytes)} (${processed.savedPercent}% smaller)',
+        );
+      }
+    } on FormatException catch (e) {
+      if (mounted) showAppToast(context, e.message, isError: true);
     }
-    media[slotIndex] = localItem;
-    media.removeWhere((m) => m.url.isEmpty && m.bytes == null);
-    setState(() => target.media = media);
-    _validationNotifier.value = _root.validate(linked: _linkedProducts);
-    _scheduleDraftSave();
   }
 
   Future<void> _bulkUpload(List<({Uint8List bytes, String name})> files) async {
     if (files.isEmpty) return;
     final target = _active;
     final media = List<MediaItem>.from(target.media);
+    final existingHashes = media.map((m) => m.sha256).whereType<String>().toSet();
+    int added = 0;
+    int skippedDupes = 0;
 
     for (int i = 0; i < files.length; i++) {
       final f = files[i];
-      final tempId = 'local-${DateTime.now().microsecondsSinceEpoch}-$i';
-      media.add(MediaItem(
-        id: tempId,
-        url: '',
-        bytes: f.bytes,
-        filename: f.name,
-        isMain: media.isEmpty && i == 0,
-        uploading: false,
-      ));
+      try {
+        final processed = await ImageCompressionService.process(f.bytes, f.name);
+        if (processed.sha256.isNotEmpty && existingHashes.contains(processed.sha256)) {
+          skippedDupes++;
+          continue;
+        }
+        if (processed.sha256.isNotEmpty) existingHashes.add(processed.sha256);
+
+        final tempId = 'local-${DateTime.now().microsecondsSinceEpoch}-$i';
+        media.add(MediaItem(
+          id: tempId,
+          url: '',
+          bytes: processed.bytes,
+          filename: processed.filename,
+          isMain: media.isEmpty && added == 0,
+          uploading: false,
+          originalSizeBytes: processed.originalSizeBytes,
+          compressedSizeBytes: processed.compressedSizeBytes,
+          width: processed.width,
+          height: processed.height,
+          ratioLabel: processed.ratioLabel,
+          sha256: processed.sha256,
+          warnings: processed.warnings,
+        ));
+        added++;
+      } on FormatException catch (e) {
+        if (mounted) showAppToast(context, '${f.name}: ${e.message}', isError: true);
+      }
     }
 
+    if (!mounted) return;
     setState(() => target.media = media);
     _validationNotifier.value = _root.validate(linked: _linkedProducts);
     _scheduleDraftSave();
+    if (skippedDupes > 0) {
+      showAppToast(context, '$added added • $skippedDupes duplicate image(s) skipped.');
+    }
   }
 
   void _setMainMedia(int index) {
@@ -360,26 +421,64 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
 
       if (pendingJobs.isNotEmpty) {
         setState(() {});
-        showAppToast(context, 'Uploading ${pendingJobs.length} photo${pendingJobs.length == 1 ? '' : 's'} to Cloudinary...');
-        await Future.wait(pendingJobs.map((job) async {
-          try {
-            final url = await ProductsRepository.instance.uploadImageBytes(
-              job.item.bytes!,
-              job.item.filename ?? 'product-${job.index}.jpg',
-            );
-            job.variant.media[job.index] = job.variant.media[job.index].copyWith(
-              url: url,
-              uploading: false,
-              error: null,
-            );
-          } catch (e) {
-            job.variant.media[job.index] = job.variant.media[job.index].copyWith(
-              uploading: false,
-              error: e.toString(),
-            );
-            rethrow;
+        showAppToast(context, 'Uploading ${pendingJobs.length} compressed photo${pendingJobs.length == 1 ? '' : 's'}...');
+        // Bounded concurrency (max 3 parallel) + per-slot progress + failure tolerance
+        const maxParallel = 3;
+        int cursor = 0;
+        Object? uploadErr;
+
+        Future<void> worker() async {
+          while (cursor < pendingJobs.length) {
+            final job = pendingJobs[cursor++];
+            try {
+              final url = await ProductsRepository.instance.uploadImageBytes(
+                job.item.bytes!,
+                job.item.filename ?? 'product-${job.index}.jpg',
+                onProgress: (p) {
+                  if (mounted) {
+                    setState(() {
+                      job.variant.media[job.index] = job.variant.media[job.index].copyWith(uploadProgress: p);
+                    });
+                  }
+                },
+              );
+              if (mounted) {
+                setState(() {
+                  job.variant.media[job.index] = job.variant.media[job.index].copyWith(
+                    url: url,
+                    uploading: false,
+                    uploadProgress: 1.0,
+                    error: null,
+                  );
+                });
+              } else {
+                job.variant.media[job.index] = job.variant.media[job.index].copyWith(
+                  url: url,
+                  uploading: false,
+                  uploadProgress: 1.0,
+                  error: null,
+                );
+              }
+            } catch (e) {
+              uploadErr ??= e;
+              job.variant.media[job.index] = job.variant.media[job.index].copyWith(
+                uploading: false,
+                uploadProgress: 0.0,
+                error: e.toString(),
+              );
+            }
           }
-        }));
+        }
+
+        await Future.wait(
+          List.generate(
+            pendingJobs.length < maxParallel ? pendingJobs.length : maxParallel,
+            (_) => worker(),
+          ),
+        );
+        if (uploadErr != null) {
+          throw uploadErr!;
+        }
       }
 
       final payload = ProductFormState.buildApiPayload(

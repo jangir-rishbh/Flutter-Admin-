@@ -4,12 +4,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:new_admin/core/config/app_config.dart';
 import 'package:new_admin/core/theme/app_theme.dart';
 import 'package:new_admin/features/auth/login_screen.dart';
+import 'package:new_admin/features/orders/widgets/order_invoice_modal.dart';
 import 'package:new_admin/features/users/user_detail_screen.dart';
 import 'package:new_admin/features/variables/variables_screen.dart';
 import 'package:new_admin/shared/widgets/admin_shell.dart';
 import 'package:new_admin/shared/widgets/brand_logo.dart';
 import 'package:new_admin/shared/widgets/kpi_card.dart';
 import 'package:new_admin/shared/widgets/status_badge.dart';
+import 'package:new_admin/shared/widgets/table_pagination_footer.dart';
+import 'package:new_admin/shared/widgets/table_skeleton_loader.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -259,6 +262,88 @@ NEXT_PUBLIC_API_URL='https://api.example.com/api'
     expect(find.text('ADMINISTRATIVE CONTROLS'), findsOneWidget);
     expect(find.text('Save Role'), findsOneWidget);
     expect(find.text('Suspend Account'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('TableSkeletonLoader & TablePaginationFooter render cleanly and paginate', (WidgetTester tester) async {
+    bool nextClicked = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Column(
+            children: [
+              const TableSkeletonLoader(rows: 3),
+              TablePaginationFooter(
+                page: 1,
+                totalPages: 4,
+                totalItems: 80,
+                currentCount: 20,
+                onNext: () => nextClicked = true,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Showing 20 of 80 items • Page 1 of 4'), findsOneWidget);
+    await tester.tap(find.text('Next'));
+    await tester.pump();
+    expect(nextClicked, true);
+  });
+
+  testWidgets('OrderInvoiceModal toggles GST Tax Invoice and Thermal Shipping Label', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1280, 900);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Builder(
+            builder: (ctx) => ElevatedButton(
+              onPressed: () => showOrderInvoiceModal(ctx, {
+                'orderNumber': '#MB-505',
+                'createdAt': '2026-12-01T10:00:00Z',
+                'paymentMethod': 'COD',
+                'paymentStatus': 'Pending',
+                'totalAmount': 1499,
+                'customer': {'name': 'Aarav Sharma', 'phone': '9999999999'},
+                'shippingAddress': {
+                  'fullName': 'Aarav Sharma',
+                  'address_line1': '24 Johari Bazar',
+                  'city': 'Jaipur',
+                  'state': 'Rajasthan',
+                  'pincode': '302003',
+                },
+                'products': [
+                  {
+                    'title': 'Cotton Kurta',
+                    'selectedSize': 'L',
+                    'selectedColor': 'White',
+                    'quantity': 1,
+                    'lineTotal': 1499,
+                  },
+                ],
+              }),
+              child: const Text('Open Invoice'),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Open Invoice'));
+    await tester.pumpAndSettle();
+    expect(find.text('GST Tax Invoice'), findsOneWidget);
+    expect(find.text('TAX INVOICE'), findsOneWidget);
+
+    await tester.tap(find.text('Shipping Label'));
+    await tester.pumpAndSettle();
+    expect(find.text('Thermal Shipping Label (4×6)'), findsOneWidget);
+    expect(find.text('Print Shipping Label'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

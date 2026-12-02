@@ -5,6 +5,7 @@ import '../../shared/widgets/admin_shell.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/horizontal_scroll_box.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../products/catalog_meta_cache.dart';
 
 class _FormValueItem {
   final String id;
@@ -281,6 +282,7 @@ class _VariablesScreenState extends State<VariablesScreen> {
         await ApiClient.instance.dio.post('/admin/variables', data: payload);
         if (mounted) showAppToast(context, 'Variable "$trimmedName" created successfully.');
       }
+      CatalogMetaCache.instance.invalidate();
       if (mounted) {
         _resetForm();
         _load();
@@ -310,6 +312,7 @@ class _VariablesScreenState extends State<VariablesScreen> {
 
     try {
       await ApiClient.instance.dio.delete('/admin/variables/${v['id']}');
+      CatalogMetaCache.instance.invalidate();
       if (mounted) {
         showAppToast(context, 'Variable "$name" deleted.');
         _load();

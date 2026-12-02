@@ -4,9 +4,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:new_admin/core/theme/app_theme.dart';
 import 'package:new_admin/features/products/form/category_wizard_step.dart';
 import 'package:new_admin/features/products/form/description_shipping_policies_sections.dart';
+import 'package:new_admin/features/products/form/image_compression_service.dart';
 import 'package:new_admin/features/products/form/photo_studio_step.dart';
 import 'package:new_admin/features/products/form/product_form_state.dart';
 import 'package:new_admin/features/products/form/single_product_size_section.dart';
+import 'package:new_admin/features/products/form/widgets/owner_profit_desk.dart';
+import 'package:new_admin/features/products/form/widgets/rich_text_toolbar.dart';
+import 'package:new_admin/features/products/form/widgets/storefront_live_preview.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
@@ -292,6 +296,91 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.chevron_left_rounded));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  test('ImageCompressionService classifies 3:4 portrait aspect ratio accurately', () async {
+    expect(ImageCompressionService.classifyAspectRatio(1200, 1600), '3:4 ✓');
+    expect(ImageCompressionService.classifyAspectRatio(1000, 1250), '4:5 ✓');
+    expect(ImageCompressionService.classifyAspectRatio(1600, 900), 'Landscape');
+
+    expect(
+      () => ImageCompressionService.process(Uint8List(10), 'photo.cr2'),
+      throwsFormatException,
+    );
+  });
+
+  testWidgets('RichTextEditorBox wraps selection in HTML tags and toggles Preview', (tester) async {
+    final ctrl = TextEditingController(text: 'Soft Cotton');
+    String latest = '';
+    ctrl.selection = const TextSelection(baseOffset: 0, extentOffset: 4);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: Padding(
+            padding: const EdgeInsets.all(16),
+            child: RichTextEditorBox(
+              controller: ctrl,
+              onChanged: (v) => latest = v,
+            ),
+          ),
+        ),
+      ),
+    );
+
+    await tester.tap(find.byTooltip('Bold (<b>)'));
+    await tester.pump();
+    expect(ctrl.text, '<b>Soft</b> Cotton');
+    expect(latest, '<b>Soft</b> Cotton');
+
+    await tester.tap(find.text('Preview'));
+    await tester.pump();
+    expect(find.text('Edit HTML'), findsOneWidget);
+    ctrl.dispose();
+  });
+
+  testWidgets('OwnerProfitDesk & StorefrontLivePreview render calculations and storefront card', (tester) async {
+    final form = ProductFormState(
+      name: 'Royal Indigo Kurta',
+      brand: 'Ma Baba Signature',
+      isFreeDelivery: true,
+    );
+    form.singleProductColour = 'Indigo';
+    form.singleProductSizes.add(
+      SingleProductSizeRow(size: 'M', sku: 'MB-M', mrp: '1999', price: '999', costPrice: '400', stock: '10'),
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                OwnerProfitDesk(active: form),
+                const SizedBox(height: 16),
+                StorefrontLivePreview(
+                  root: form,
+                  active: form,
+                  categoryBreadcrumb: 'Men > Ethnic > Kurtas',
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Owner Profit & Investment Desk'), findsOneWidget);
+    expect(find.text('High Margin'), findsOneWidget);
+    expect(find.text('Storefront Live Preview'), findsOneWidget);
+    expect(find.text('Royal Indigo Kurta'), findsOneWidget);
+    expect(find.text('50% OFF'), findsOneWidget);
+    expect(find.text('Free Delivery across India'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

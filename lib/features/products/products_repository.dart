@@ -28,11 +28,16 @@ class ProductsRepository {
   DateTime? _sigFetchedAt;
   Future<Map<String, dynamic>?>? _sigInFlight;
 
+  /// Pre-warms Cloudinary upload signature in background (valid ~40 mins on client).
+  Future<void> warmSignature() async {
+    await _getCloudinarySignature();
+  }
+
   Future<Map<String, dynamic>?> _getCloudinarySignature() async {
     final now = DateTime.now();
     if (_cachedCloudSig != null &&
         _sigFetchedAt != null &&
-        now.difference(_sigFetchedAt!).inMinutes < 4) {
+        now.difference(_sigFetchedAt!).inMinutes < 40) {
       return _cachedCloudSig;
     }
     if (_sigInFlight != null) return _sigInFlight;
@@ -129,35 +134,73 @@ class ProductsRepository {
     ApiClient.unwrapMap(res);
   }
 
-  /// Uploads image bytes directly to Cloudinary using a shared cached signature (with backend proxy fallback).
-  Future<String> uploadImageBytes(Uint8List bytes, String filename) async {
-    try {
-      final d = await _getCloudinarySignature();
-      if (d != null) {
-        final form = FormData.fromMap({
-          'file': MultipartFile.fromBytes(bytes, filename: filename),
-          'api_key': d['apiKey'],
-          'timestamp': d['timestamp'].toString(),
-          'signature': d['signature'],
-          'folder': d['folder'],
-        });
-        final cloudRes = await Dio().post(d['uploadUrl'].toString(), data: form);
-        if (cloudRes.statusCode == 200 && cloudRes.data is Map) {
-          final url = (cloudRes.data['secure_url'] ?? cloudRes.data['url'])?.toString();
-          if (url != null && url.isNotEmpty) return url;
+  /// Uploads image bytes directly to Cloudinary using a cached signature (with retry + backend fallback).
+  Future<String> uploadImageBytes(
+    Uint8List bytes,
+    String filename, {
+    void Function(double progress)? onProgress,
+    int maxRetries = 1,
+  }) async {
+    Object? lastErr;
+    for (int attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        final d = await _getCloudinarySignature();
+        if (d != null) {
+          final form = FormData.fromMap({
+            'file': MultipartFile.fromBytes(bytes, filename: filename),
+            'api_key': d['apiKey'],
+            'timestamp': d['timestamp'].toString(),
+            'signature': d['signature'],
+            'folder': d['folder'],
+          });
+          final cloudRes = await Dio().post(
+            d['uploadUrl'].toString(),
+            data: form,
+            onSendProgress: (sent, total) {
+              if (onProgress != null && total > 0) {
+                onProgress((sent / total).clamp(0.0, 0.99));
+              }
+            },
+          );
+          if (cloudRes.statusCode == 200 && cloudRes.data is Map) {
+            final url = (cloudRes.data['secure_url'] ?? cloudRes.data['url'])?.toString();
+            if (url != null && url.isNotEmpty) {
+              onProgress?.call(1.0);
+              return url;
+            }
+          }
+        }
+      } catch (e) {
+        lastErr = e;
+        if (attempt < maxRetries) {
+          _cachedCloudSig = null;
+          continue;
         }
       }
-    } catch (_) {
-      // Fallback to Django proxy upload
     }
 
-    final form = FormData.fromMap({
-      'image': MultipartFile.fromBytes(bytes, filename: filename),
-    });
-    final res = await ApiClient.instance.dio.post('/admin/upload', data: form);
-    final json = ApiClient.unwrapMap(res);
-    final url = (json['url'] ?? json['imageUrl'] ?? json['data']?['url'] ?? '').toString();
-    if (url.isEmpty) throw ApiException('Failed to upload image.');
-    return url;
+    try {
+      final form = FormData.fromMap({
+        'image': MultipartFile.fromBytes(bytes, filename: filename),
+      });
+      final res = await ApiClient.instance.dio.post(
+        '/admin/upload',
+        data: form,
+        onSendProgress: (sent, total) {
+          if (onProgress != null && total > 0) {
+            onProgress((sent / total).clamp(0.0, 0.99));
+          }
+        },
+      );
+      final json = ApiClient.unwrapMap(res);
+      final url = (json['url'] ?? json['imageUrl'] ?? json['data']?['url'] ?? '').toString();
+      if (url.isNotEmpty) {
+        onProgress?.call(1.0);
+        return url;
+      }
+    } catch (e) {
+      lastErr = e;
+    }
+    throw ApiException('Failed to upload image ($lastErr).');
   }
 }

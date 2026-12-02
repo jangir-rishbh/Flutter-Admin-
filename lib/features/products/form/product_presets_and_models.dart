@@ -149,6 +149,14 @@ class MediaItem {
   final bool isMain;
   final bool uploading;
   final String? error;
+  final double uploadProgress;
+  final int? originalSizeBytes;
+  final int? compressedSizeBytes;
+  final int? width;
+  final int? height;
+  final String? ratioLabel;
+  final String? sha256;
+  final List<String> warnings;
 
   const MediaItem({
     required this.id,
@@ -158,6 +166,14 @@ class MediaItem {
     this.isMain = false,
     this.uploading = false,
     this.error,
+    this.uploadProgress = 0.0,
+    this.originalSizeBytes,
+    this.compressedSizeBytes,
+    this.width,
+    this.height,
+    this.ratioLabel,
+    this.sha256,
+    this.warnings = const [],
   });
 
   MediaItem copyWith({
@@ -168,6 +184,14 @@ class MediaItem {
     bool? isMain,
     bool? uploading,
     String? error,
+    double? uploadProgress,
+    int? originalSizeBytes,
+    int? compressedSizeBytes,
+    int? width,
+    int? height,
+    String? ratioLabel,
+    String? sha256,
+    List<String>? warnings,
   }) {
     return MediaItem(
       id: id ?? this.id,
@@ -177,6 +201,14 @@ class MediaItem {
       isMain: isMain ?? this.isMain,
       uploading: uploading ?? this.uploading,
       error: error,
+      uploadProgress: uploadProgress ?? this.uploadProgress,
+      originalSizeBytes: originalSizeBytes ?? this.originalSizeBytes,
+      compressedSizeBytes: compressedSizeBytes ?? this.compressedSizeBytes,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      ratioLabel: ratioLabel ?? this.ratioLabel,
+      sha256: sha256 ?? this.sha256,
+      warnings: warnings ?? this.warnings,
     );
   }
 

@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import '../../../core/config/app_config.dart';
+import 'image_compression_service.dart';
 import 'product_form_state.dart';
 
 class FashionSlotMeta {
@@ -223,19 +224,24 @@ class _SlotCard extends StatelessWidget {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.72),
+                                  color: Colors.black.withValues(alpha: 0.78),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
-                                child: const Row(
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    SizedBox(
+                                    const SizedBox(
                                       width: 10,
                                       height: 10,
                                       child: CircularProgressIndicator(strokeWidth: 1.8, color: Colors.white),
                                     ),
-                                    SizedBox(width: 5),
-                                    Text('Uploading', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                                    const SizedBox(width: 5),
+                                    Text(
+                                      item!.uploadProgress > 0
+                                          ? '${(item!.uploadProgress * 100).round()}%'
+                                          : 'Uploading',
+                                      style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -250,7 +256,7 @@ class _SlotCard extends StatelessWidget {
                                   color: cs.error,
                                   borderRadius: BorderRadius.circular(999),
                                 ),
-                                child: const Text('Failed • Tap to replace', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white)),
+                                child: const Text('Failed • Retry', style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white)),
                               ),
                             )
                           else if (item!.url.isNotEmpty)
@@ -273,12 +279,37 @@ class _SlotCard extends StatelessWidget {
                               child: Container(
                                 padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
                                 decoration: BoxDecoration(
-                                  color: Colors.black.withValues(alpha: 0.72),
+                                  color: Colors.black.withValues(alpha: 0.75),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
-                                child: const Text(
-                                  'Ready',
-                                  style: TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white),
+                                child: Text(
+                                  item!.compressedSizeBytes != null
+                                      ? 'Ready • ${ImageCompressionService.formatBytes(item!.compressedSizeBytes!)}${item!.ratioLabel != null ? ' • ${item!.ratioLabel}' : ''}'
+                                      : 'Ready',
+                                  style: const TextStyle(fontSize: 9.5, fontWeight: FontWeight.w700, color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          if (item!.warnings.isNotEmpty && !item!.uploading)
+                            Positioned(
+                              bottom: 36,
+                              left: 6,
+                              child: Tooltip(
+                                message: item!.warnings.join('\n'),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFF59E0B).withValues(alpha: 0.92),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: const Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(Icons.warning_amber_rounded, size: 10, color: Colors.black87),
+                                      SizedBox(width: 3),
+                                      Text('Check Ratio', style: TextStyle(fontSize: 9, fontWeight: FontWeight.w800, color: Colors.black87)),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),

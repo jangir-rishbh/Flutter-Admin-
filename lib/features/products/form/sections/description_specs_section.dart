@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../product_form_state.dart';
+import '../widgets/rich_text_toolbar.dart';
 
 const Map<String, List<String>> kCategoryAttrFallbackOptions = {
   'fabric': [
@@ -225,14 +226,11 @@ class _DescriptionAndSpecsSectionState extends State<DescriptionAndSpecsSection>
         ),
         const SizedBox(height: 18),
 
-        const _SubStepHeader(numLabel: '03', title: 'Full Product Story & Description'),
+        const _SubStepHeader(numLabel: '03', title: 'Full Product Story & Description (Rich HTML)'),
         const SizedBox(height: 8),
-        TextField(
+        RichTextEditorBox(
           controller: _fullCtrl,
-          maxLines: 5,
-          decoration: const InputDecoration(
-            hintText: 'Detailed description covering craftsmanship, styling tips, feel, and comfort...',
-          ),
+          hintText: 'Detailed description covering craftsmanship, styling tips, feel, and comfort...',
           onChanged: (v) {
             widget.form.fullDescription = v;
             widget.onChanged();

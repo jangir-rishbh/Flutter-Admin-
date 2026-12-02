@@ -4,6 +4,7 @@ import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/admin_shell.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../products/catalog_meta_cache.dart';
 
 class CategoriesScreen extends StatefulWidget {
   const CategoriesScreen({super.key});
@@ -14,6 +15,8 @@ class CategoriesScreen extends StatefulWidget {
 
 class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerProviderStateMixin {
   late final TabController _tabCtrl;
+  final _searchCtrl = TextEditingController();
+  String _search = '';
   List<Map<String, dynamic>> _categories = [];
   List<Map<String, dynamic>> _brands = [];
   List<Map<String, dynamic>> _variables = [];
@@ -29,8 +32,16 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
 
   @override
   void dispose() {
+    _searchCtrl.dispose();
     _tabCtrl.dispose();
     super.dispose();
+  }
+
+  bool _isMeasurementAttr(Map<String, dynamic> attr) {
+    if (attr['isMeasurement'] == true || attr['is_measurement'] == true) return true;
+    final key = '${attr['slug'] ?? ''} ${attr['name'] ?? ''}'.toLowerCase();
+    return RegExp(r'(chest|shoulder|length|waist|inseam|sleeve|hip|thigh|foot|age|width|height|bust|collar|size|measure)')
+        .hasMatch(key);
   }
 
   Future<void> _loadAll() async {
@@ -141,12 +152,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
                     }).toList(),
                   ),
                   const SizedBox(height: 12),
-                  const Text('Assigned Attributes:', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                  const Text('Assigned Attributes (Specs):', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                   const SizedBox(height: 6),
                   Wrap(
                     spacing: 6,
                     runSpacing: 6,
-                    children: _attributes.map((a) {
+                    children: _attributes.where((a) => !_isMeasurementAttr(a)).map((a) {
                       final aid = (a['id'] as num).toInt();
                       final sel = selectedAttrIds.contains(aid);
                       return FilterChip(
@@ -156,6 +167,52 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
                       );
                     }).toList(),
                   ),
+                  if (_attributes.any(_isMeasurementAttr)) ...[
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppColors.primarySoft.withValues(alpha: 0.45),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(Icons.straighten_rounded, size: 15, color: AppColors.primary),
+                              SizedBox(width: 6),
+                              Text(
+                                'Size Table Measurements (Size Chart Columns)',
+                                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: AppColors.primary),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'Select measurement columns shown when adding garment size rows in this category.',
+                            style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 6,
+                            runSpacing: 6,
+                            children: _attributes.where(_isMeasurementAttr).map((a) {
+                              final aid = (a['id'] as num).toInt();
+                              final sel = selectedAttrIds.contains(aid);
+                              return FilterChip(
+                                label: Text((a['name'] ?? '').toString(), style: const TextStyle(fontSize: 11.5)),
+                                selected: sel,
+                                onSelected: (on) => setDlg(() => on ? selectedAttrIds.add(aid) : selectedAttrIds.remove(aid)),
+                              );
+                            }).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -190,7 +247,8 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
         ),
       ),
     );
-    if (saved == true) {
+    if (saved == true && mounted) {
+      CatalogMetaCache.instance.invalidate();
       showAppToast(context, cat == null ? 'Category created' : 'Category updated');
       _loadAll();
     }
@@ -208,10 +266,13 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
     try {
       final res = await ApiClient.instance.dio.delete('/admin/categories/${cat['id']}');
       ApiClient.unwrapMap(res);
-      showAppToast(context, 'Category deleted');
-      _loadAll();
+      CatalogMetaCache.instance.invalidate();
+      if (mounted) {
+        showAppToast(context, 'Category deleted');
+        _loadAll();
+      }
     } catch (e) {
-      showAppToast(context, e.toString(), isError: true);
+      if (mounted) showAppToast(context, e.toString(), isError: true);
     }
   }
 
@@ -242,19 +303,56 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
         ],
       ),
     );
-    if (saved == true) {
+    if (saved == true && mounted) {
+      CatalogMetaCache.instance.invalidate();
       showAppToast(context, 'Brand saved');
       _loadAll();
     }
   }
 
+  Future<void> _deleteBrand(Map<String, dynamic> brand) async {
+    final ok = await showConfirmDialog(
+      context,
+      title: 'Delete Brand',
+      message: 'Delete brand "${brand['name']}"?',
+      confirmLabel: 'Delete',
+      isDanger: true,
+    );
+    if (!ok) return;
+    try {
+      final res = await ApiClient.instance.dio.delete('/admin/brands/${brand['id']}');
+      ApiClient.unwrapMap(res);
+      CatalogMetaCache.instance.invalidate();
+      if (mounted) {
+        showAppToast(context, 'Brand deleted');
+        _loadAll();
+      }
+    } catch (e) {
+      if (mounted) showAppToast(context, ApiClient.readableError(e), isError: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
+    final q = _search.trim().toLowerCase();
+    final filteredCats = q.isEmpty
+        ? _categories
+        : _categories.where((c) {
+            final hay = '${c['name'] ?? ''} ${c['path'] ?? ''} ${c['slug'] ?? ''}'.toLowerCase();
+            return hay.contains(q);
+          }).toList();
+    final filteredBrands = q.isEmpty
+        ? _brands
+        : _brands.where((b) {
+            final hay = '${b['name'] ?? ''} ${b['slug'] ?? ''}'.toLowerCase();
+            return hay.contains(q);
+          }).toList();
+
     return Column(
       children: [
         AdminPageHeader(
           title: 'Categories & Brands',
-          subtitle: 'Manage 3-level product taxonomy, brand directory, and variable mappings.',
+          subtitle: 'Manage 3-level product taxonomy, brand directory, size chart measurements & mappings.',
           actions: [
             OutlinedButton.icon(onPressed: _loadAll, icon: const Icon(Icons.refresh_rounded, size: 16), label: const Text('Refresh')),
             ElevatedButton.icon(
@@ -264,16 +362,48 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
             ),
           ],
         ),
-        Material(
+        Container(
           color: context.colors.surface,
-          child: TabBar(
-            controller: _tabCtrl,
-            labelColor: context.colors.primary,
-            unselectedLabelColor: context.colors.textMuted,
-            indicatorColor: context.colors.primary,
-            tabs: [
-              Tab(text: 'Categories (${_categories.length})'),
-              Tab(text: 'Brands (${_brands.length})'),
+          padding: const EdgeInsets.fromLTRB(24, 10, 24, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: TabBar(
+                  controller: _tabCtrl,
+                  isScrollable: true,
+                  tabAlignment: TabAlignment.start,
+                  labelColor: context.colors.primary,
+                  unselectedLabelColor: context.colors.textMuted,
+                  indicatorColor: context.colors.primary,
+                  tabs: [
+                    Tab(text: 'Categories (${filteredCats.length})'),
+                    Tab(text: 'Brands (${filteredBrands.length})'),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              SizedBox(
+                width: 280,
+                child: TextField(
+                  controller: _searchCtrl,
+                  onChanged: (v) => setState(() => _search = v),
+                  decoration: InputDecoration(
+                    hintText: 'Search categories or brands...',
+                    prefixIcon: const Icon(Icons.search, size: 17),
+                    suffixIcon: _search.isNotEmpty
+                        ? IconButton(
+                            icon: const Icon(Icons.close, size: 16),
+                            onPressed: () {
+                              _searchCtrl.clear();
+                              setState(() => _search = '');
+                            },
+                          )
+                        : null,
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+                  ),
+                ),
+              ),
             ],
           ),
         ),
@@ -285,10 +415,10 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
                   children: [
                     ListView.separated(
                       padding: const EdgeInsets.all(24),
-                      itemCount: _categories.length,
+                      itemCount: filteredCats.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, i) {
-                        final c = _categories[i];
+                        final c = filteredCats[i];
                         final cols = context.colors;
                         final lvl = ((c['level'] as num?)?.toInt() ?? 1) - 1;
                         return Card(
@@ -324,10 +454,11 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
                     ),
                     ListView.separated(
                       padding: const EdgeInsets.all(24),
-                      itemCount: _brands.length,
+                      itemCount: filteredBrands.length,
                       separatorBuilder: (_, __) => const SizedBox(height: 10),
                       itemBuilder: (context, i) {
-                        final b = _brands[i];
+                        final b = filteredBrands[i];
+                        final cols = context.colors;
                         return Card(
                           child: ListTile(
                             title: Text((b['name'] ?? '').toString(), style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -337,8 +468,12 @@ class _CategoriesScreenState extends State<CategoriesScreen> with SingleTickerPr
                               children: [
                                 StatusBadge(status: b['isActive'] == true ? 'Active' : 'Inactive'),
                                 IconButton(
-                                  icon: const Icon(Icons.edit_outlined, size: 18, color: AppColors.primary),
+                                  icon: Icon(Icons.edit_outlined, size: 18, color: cols.primary),
                                   onPressed: () => _openBrandDialog(brand: b),
+                                ),
+                                IconButton(
+                                  icon: Icon(Icons.delete_outline, size: 18, color: cols.danger),
+                                  onPressed: () => _deleteBrand(b),
                                 ),
                               ],
                             ),

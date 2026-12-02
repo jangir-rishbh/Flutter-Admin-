@@ -46,16 +46,148 @@
 
   <title>Ma Baba Cloth Store — New Admin</title>
   <link rel="manifest" href="manifest.json">
+  <style>
+    #mb-splash {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      background: #0b1020;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      transition: opacity 0.25s ease;
+    }
+    @media (prefers-color-scheme: light) {
+      #mb-splash { background: #f8fafc; color: #0f172a; }
+    }
+    #mb-splash .mb-ring {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 3px solid rgba(99, 102, 241, 0.22);
+      border-top-color: #6366f1;
+      animation: mb-spin 0.85s linear infinite;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #mb-splash .mb-title { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
+    #mb-splash .mb-sub { font-size: 12px; opacity: 0.65; }
+    @keyframes mb-spin { to { transform: rotate(360deg); } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="mb-splash" aria-label="Loading Ma Baba Super Admin">
+    <div class="mb-ring"></div>
+    <div class="mb-title">Ma Baba Cloth Store</div>
+    <div class="mb-sub">Loading Super Admin Console...</div>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <script>
+    window.addEventListener('flutter-first-frame', function () {
+      var el = document.getElementById('mb-splash');
+      if (el) {
+        el.style.opacity = '0';
+        setTimeout(function () { el.remove(); }, 260);
+      }
+    });
+
+    window.__mbCompressImage = async function (uint8Bytes, fileName, maxEdge, quality) {
+      var bytes = new Uint8Array(uint8Bytes);
+      var sha256 = '';
+      try {
+        if (window.crypto && window.crypto.subtle) {
+          var digest = await window.crypto.subtle.digest('SHA-256', bytes.buffer);
+          sha256 = Array.from(new Uint8Array(digest))
+            .map(function (b) { return b.toString(16).padStart(2, '0'); })
+            .join('');
+        }
+      } catch (_) {}
+
+      var blob = new Blob([bytes]);
+      var objUrl = URL.createObjectURL(blob);
+      try {
+        var img = await new Promise(function (resolve, reject) {
+          var el = new Image();
+          el.onload = function () { resolve(el); };
+          el.onerror = reject;
+          el.src = objUrl;
+        });
+        var w = img.naturalWidth || img.width || 0;
+        var h = img.naturalHeight || img.height || 0;
+        var targetW = w;
+        var targetH = h;
+        if (w > maxEdge || h > maxEdge) {
+          if (w >= h) {
+            targetW = maxEdge;
+            targetH = Math.max(1, Math.round((h * maxEdge) / w));
+          } else {
+            targetH = maxEdge;
+            targetW = Math.max(1, Math.round((w * maxEdge) / h));
+          }
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = targetW;
+        canvas.height = targetH;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, targetW, targetH);
+
+        var outBlob = await new Promise(function (resolve) {
+          canvas.toBlob(function (b) { resolve(b); }, 'image/webp', quality);
+        });
+        var ext = 'webp';
+        if (!outBlob || (outBlob.size >= bytes.length && bytes.length < 350000)) {
+          var jpgBlob = await new Promise(function (resolve) {
+            canvas.toBlob(function (b) { resolve(b); }, 'image/jpeg', quality);
+          });
+          if (jpgBlob && (!outBlob || jpgBlob.size < outBlob.size)) {
+            outBlob = jpgBlob;
+            ext = 'jpg';
+          }
+        }
+        if (!outBlob || (outBlob.size >= bytes.length && w <= maxEdge && h <= maxEdge)) {
+          return { bytes: bytes, width: w, height: h, sha256: sha256, ext: '' };
+        }
+        var outBuf = await outBlob.arrayBuffer();
+        return {
+          bytes: new Uint8Array(outBuf),
+          width: targetW,
+          height: targetH,
+          sha256: sha256,
+          ext: ext
+        };
+      } finally {
+        URL.revokeObjectURL(objUrl);
+      }
+    };
+
+    window.__mbPrintHtml = function (htmlContent) {
+      var w = window.open('', '_blank', 'width=900,height=720');
+      if (!w) return false;
+      w.document.open();
+      w.document.write(htmlContent);
+      w.document.close();
+      w.focus();
+      setTimeout(function () { w.print(); }, 250);
+      return true;
+    };
+
+    window.__mbDownloadText = function (filename, content, mimeType) {
+      var blob = new Blob([content], { type: mimeType || 'text/csv;charset=utf-8;' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    };
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

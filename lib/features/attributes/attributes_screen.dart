@@ -3,6 +3,7 @@ import '../../core/network/api_client.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/admin_shell.dart';
 import '../../shared/widgets/status_badge.dart';
+import '../products/catalog_meta_cache.dart';
 
 class AttributesScreen extends StatefulWidget {
   const AttributesScreen({super.key});
@@ -96,7 +97,8 @@ class _AttributesScreenState extends State<AttributesScreen> {
         ),
       ),
     );
-    if (saved == true) {
+    if (saved == true && mounted) {
+      CatalogMetaCache.instance.invalidate();
       showAppToast(context, 'Attribute created');
       _load();
     }

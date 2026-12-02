@@ -9,6 +9,7 @@ import '../sections/pricing_inventory_section.dart';
 import '../sections/section_card_shell.dart';
 import '../sections/shipping_dimensions_section.dart';
 import 'product_details_chrome.dart';
+import 'storefront_live_preview.dart';
 
 class ProductDetailsBody extends StatelessWidget {
   final bool isEditMode;
@@ -90,65 +91,136 @@ class ProductDetailsBody extends StatelessWidget {
     '6. Policies',
   ];
 
+  void _showMobilePreviewDialog(BuildContext context) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => Dialog(
+        backgroundColor: Colors.transparent,
+        child: Stack(
+          alignment: Alignment.topRight,
+          children: [
+            SingleChildScrollView(
+              child: StorefrontLivePreview(
+                root: root,
+                active: active,
+                categoryBreadcrumb: categoryBreadcrumb,
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(6),
+              child: CircleAvatar(
+                radius: 16,
+                backgroundColor: Colors.black54,
+                child: IconButton(
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(Icons.close, color: Colors.white, size: 17),
+                  onPressed: () => Navigator.of(ctx).pop(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionList(double maxWidth) {
+    return ListView.builder(
+      controller: scrollController,
+      cacheExtent: 700,
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+      itemCount: 6,
+      itemBuilder: (context, index) {
+        return Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(maxWidth: maxWidth),
+            child: Padding(
+              padding: EdgeInsets.only(bottom: index == 5 ? 24 : 18),
+              child: KeepAliveSection(
+                key: ValueKey('sec-$index'),
+                child: Container(
+                  key: sectionKeys[index],
+                  child: _buildLazySection(index),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        ProductDetailsTopBar(
-          isEditMode: isEditMode,
-          saving: saving,
-          variantCount: linkedProducts.length,
-          breadcrumb: categoryBreadcrumb,
-          onBack: onBack,
-          onChangeCategory: onChangeCategory,
-          onCancel: onCancel,
-          onSaveDraft: onSaveDraft,
-          onPublish: onPublish,
-        ),
-        ProductVariantJumpBar(
-          linkedProducts: linkedProducts,
-          activeIndex: activeIndex,
-          masterColours: masterColours,
-          jumpLabels: _jumpLabels,
-          onSelectVariant: onSelectVariant,
-          onAddVariant: onAddVariant,
-          onRemoveVariant: onRemoveVariant,
-          onJumpToSection: onJumpToSection,
-        ),
-        Expanded(
-          child: ListView.builder(
-            controller: scrollController,
-            cacheExtent: 700,
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-            itemCount: 6,
-            itemBuilder: (context, index) {
-              return Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 960),
-                  child: Padding(
-                    padding: EdgeInsets.only(bottom: index == 5 ? 24 : 18),
-                    child: KeepAliveSection(
-                      key: ValueKey('sec-$index'),
-                      child: Container(
-                        key: sectionKeys[index],
-                        child: _buildLazySection(index),
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-        ProductValidationBottomBar(
-          validationNotifier: validationNotifier,
-          saving: saving,
-          isEditMode: isEditMode,
-          onCancel: onCancel,
-          onSaveDraft: onSaveDraft,
-          onPublish: onPublish,
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showStickyPreview = constraints.maxWidth >= 1220;
+        return Column(
+          children: [
+            ProductDetailsTopBar(
+              isEditMode: isEditMode,
+              saving: saving,
+              variantCount: linkedProducts.length,
+              breadcrumb: categoryBreadcrumb,
+              onBack: onBack,
+              onChangeCategory: onChangeCategory,
+              onCancel: onCancel,
+              onSaveDraft: onSaveDraft,
+              onPublish: onPublish,
+              onPreview: showStickyPreview ? null : () => _showMobilePreviewDialog(context),
+            ),
+            ProductVariantJumpBar(
+              linkedProducts: linkedProducts,
+              activeIndex: activeIndex,
+              masterColours: masterColours,
+              jumpLabels: _jumpLabels,
+              onSelectVariant: onSelectVariant,
+              onAddVariant: onAddVariant,
+              onRemoveVariant: onRemoveVariant,
+              onJumpToSection: onJumpToSection,
+            ),
+            Expanded(
+              child: showStickyPreview
+                  ? Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(child: _buildSectionList(920)),
+                        Container(
+                          width: 340,
+                          height: double.infinity,
+                          decoration: BoxDecoration(
+                            border: Border(
+                              left: BorderSide(
+                                color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
+                              ),
+                            ),
+                          ),
+                          child: SingleChildScrollView(
+                            padding: const EdgeInsets.all(20),
+                            child: Center(
+                              child: StorefrontLivePreview(
+                                root: root,
+                                active: active,
+                                categoryBreadcrumb: categoryBreadcrumb,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    )
+                  : _buildSectionList(960),
+            ),
+            ProductValidationBottomBar(
+              validationNotifier: validationNotifier,
+              saving: saving,
+              isEditMode: isEditMode,
+              onCancel: onCancel,
+              onSaveDraft: onSaveDraft,
+              onPublish: onPublish,
+            ),
+          ],
+        );
+      },
     );
   }
 

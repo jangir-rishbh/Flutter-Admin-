@@ -52,6 +52,7 @@ class ProductDetailsTopBar extends StatelessWidget {
   final VoidCallback onCancel;
   final VoidCallback onSaveDraft;
   final VoidCallback onPublish;
+  final VoidCallback? onPreview;
 
   const ProductDetailsTopBar({
     super.key,
@@ -64,6 +65,7 @@ class ProductDetailsTopBar extends StatelessWidget {
     required this.onCancel,
     required this.onSaveDraft,
     required this.onPublish,
+    this.onPreview,
   });
 
   @override
@@ -142,6 +144,12 @@ class ProductDetailsTopBar extends StatelessWidget {
               spacing: 8,
               runSpacing: 8,
               children: [
+                if (onPreview != null)
+                  OutlinedButton.icon(
+                    onPressed: onPreview,
+                    icon: const Icon(Icons.smartphone_rounded, size: 16),
+                    label: const Text('Live Preview'),
+                  ),
                 OutlinedButton(
                   onPressed: saving ? null : onCancel,
                   child: const Text('Cancel'),

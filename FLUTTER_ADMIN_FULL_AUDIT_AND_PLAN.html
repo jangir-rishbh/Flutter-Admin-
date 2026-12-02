@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ma Baba Cloth Store — Flutter Admin Full Audit & Production Plan</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a2f;
+      --surface-2: #18223d;
+      --surface-3: #1e2a4a;
+      --border: #273558;
+      --text: #e8eefc;
+      --text-muted: #9aa8cb;
+      --primary: #7c3aed;
+      --primary-soft: rgba(124, 58, 237, 0.16);
+      --accent: #38bdf8;
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.15);
+      --warning: #f59e0b;
+      --warning-soft: rgba(245, 158, 11, 0.15);
+      --danger: #f43f5e;
+      --danger-soft: rgba(244, 63, 94, 0.16);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.35);
+    }
+
+    html[data-theme="light"] {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #eef2ff;
+      --border: #dce3f0;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --primary: #6d28d9;
+      --primary-soft: rgba(109, 40, 217, 0.1);
+      --accent: #0284c7;
+      --success: #059669;
+      --success-soft: rgba(5, 150, 105, 0.1);
+      --warning: #d97706;
+      --warning-soft: rgba(217, 119, 6, 0.12);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.1);
+      --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.58;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      background: color-mix(in srgb, var(--surface) 92%, transparent);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #7c3aed, #db2777);
+      display: grid;
+      place-items: center;
+      font-weight: 900;
+      color: #fff;
+      font-size: 16px;
+      box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.2px;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .topbar-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-input {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      min-width: 240px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--primary); }
+
+    .btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .btn:hover { border-color: var(--primary); }
+    .btn-primary {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    .nav-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 24px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-pill {
+      text-decoration: none;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      transition: 0.15s ease;
+    }
+    .nav-pill:hover {
+      color: var(--text);
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .container {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 26px 22px 72px;
+      display: grid;
+      gap: 28px;
+    }
+
+    .hero {
+      background: linear-gradient(135deg, rgba(124, 58, 237, 0.22), rgba(56, 189, 248, 0.12));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: var(--shadow);
+    }
+    .hero h2 { margin: 0 0 8px; font-size: 23px; font-weight: 900; }
+    .hero p { margin: 0; color: var(--text-muted); font-size: 14px; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+      margin-top: 20px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+    .kpi .label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      font-weight: 800;
+      color: var(--text-muted);
+    }
+    .kpi .val {
+      font-size: 26px;
+      font-weight: 900;
+      margin: 6px 0 2px;
+      letter-spacing: -0.5px;
+    }
+    .kpi .sub { font-size: 12px; color: var(--text-muted); }
+
+    section.card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: var(--shadow);
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-head h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .sec-head p {
+      margin: 4px 0 0;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .b-ok { background: var(--success-soft); color: var(--success); border: 1px solid color-mix(in srgb, var(--success) 35%, transparent); }
+    .b-warn { background: var(--warning-soft); color: var(--warning); border: 1px solid color-mix(in srgb, var(--warning) 35%, transparent); }
+    .b-crit { background: var(--danger-soft); color: var(--danger); border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent); }
+    .b-info { background: var(--primary-soft); color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+      font-size: 13px;
+    }
+    th {
+      text-align: left;
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    tr:last-child td { border-bottom: none; }
+    tr:hover td { background: color-mix(in srgb, var(--surface-2) 60%, transparent); }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      padding: 1px 6px;
+      border-radius: 6px;
+      color: var(--accent);
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 16px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 16px;
+    }
+
+    .box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .box h3 {
+      margin: 0 0 8px;
+      font-size: 14.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .box ul {
+      margin: 8px 0 0;
+      padding-left: 18px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+    .box li { margin-bottom: 6px; }
+    .box strong { color: var(--text); }
+
+    .flow-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 16px;
+    }
+    .flow-compare {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 10px;
+    }
+    @media (max-width: 720px) {
+      .flow-compare { grid-template-columns: 1fr; }
+    }
+    .before {
+      background: var(--danger-soft);
+      border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12.5px;
+    }
+    .after {
+      background: var(--success-soft);
+      border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+      border-radius: 10px;
+      padding: 12px;
+      font-size: 12.5px;
+    }
+
+    .phase-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .task-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      margin-top: 8px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .task-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+    .task-item.done { opacity: 0.62; text-decoration: line-through; }
+
+    .progress-bar-wrap {
+      height: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      width: 220px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #7c3aed, #10b981);
+      transition: width 0.25s ease;
+    }
+
+    @media print {
+      .topbar, .nav-pills { display: none; }
+      body { background: #fff; color: #000; }
+      section.card { break-inside: avoid; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">MB</div>
+      <div>
+        <h1>Ma Baba Cloth Store — Flutter Admin Full Audit &amp; Speed Plan</h1>
+        <p>Audited Codebases: <code>e:\new-admin</code> (Flutter) vs <code>e:\admin\admin</code> (Next.js) vs <code>e:\django-backend</code></p>
+      </div>
+    </div>
+    <div class="topbar-controls">
+      <input id="searchBox" class="search-input" type="search" placeholder="Filter issues, screens, keywords..." />
+      <button class="btn" id="toggleThemeBtn" type="button">Light / Dark</button>
+      <button class="btn btn-primary" onclick="window.print()" type="button">Print / Save PDF</button>
+    </div>
+  </header>
+
+  <nav class="nav-pills">
+    <a class="nav-pill" href="#parity">1. Next.js vs Flutter Matrix</a>
+    <a class="nav-pill" href="#ui-gaps">2. UI / UX Gaps</a>
+    <a class="nav-pill" href="#logic-gaps">3. Missing Logic</a>
+    <a class="nav-pill" href="#prod-risks">4. Production Risks</a>
+    <a class="nav-pill" href="#speed-plan">5. Speed Plan (Upload / Add / Fetch)</a>
+    <a class="nav-pill" href="#roadmap">6. Execution Plan Checklist</a>
+  </nav>
+
+  <main class="container">
+    <!-- Hero Scorecard -->
+    <section class="hero">
+      <h2>Executive Summary — Flutter Admin Health &amp; Next.js Parity Audit</h2>
+      <p>
+        Flutter Admin mein <strong>15/15 core routes</strong> aur modularized code structure ready hai (<code>0</code> files &gt; 1,000 lines across <code>lib/</code>). Lekin <strong>Next.js Admin</strong> ke comparison mein abhi kuch high-value features (Profit Desk, Storefront Live Preview, Client-Side Image Compression, Category Size Chart Columns, Order Tax Invoice/CSV, aur 4 Mock Pages ka Backend CMS) missing hain — aur <strong>Production Performance + Auth Stability</strong> ke liye 5 critical upgrades zaroori hain.
+      </p>
+
+      <div class="kpi-grid">
+        <div class="kpi">
+          <div class="label">Routes &amp; Live APIs</div>
+          <div class="val" style="color: var(--success);">11 / 15 Live</div>
+          <div class="sub">4 sections (Coupons, Reviews, Banners, Settings) abhi mock data par hain</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Codebase Modularity</div>
+          <div class="val" style="color: var(--accent);">60+ Files</div>
+          <div class="sub">Max file: <code>934</code> lines — 0 files &gt;1,000 lines</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Top Bloat Asset</div>
+          <div class="val" style="color: var(--danger);">1.57 MB Logo</div>
+          <div class="sub"><code>assets/images/logo.png</code> har load par ~1.5MB extra download karta hai</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Upload Bottleneck</div>
+          <div class="val" style="color: var(--warning);">Raw Bytes</div>
+          <div class="sub">Client-side Canvas compression aur SHA-256 dedupe missing hai</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Production Cookie Risk</div>
+          <div class="val" style="color: var(--danger);">Cross-Site</div>
+          <div class="sub"><code>*.vercel.app</code> cross-origin refresh cookie Chrome 3PCD se block ho sakti hai</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 1: Next.js vs Flutter Parity Matrix -->
+    <section class="card searchable-section" id="parity">
+      <div class="sec-head">
+        <div>
+          <h2>1. Next.js vs Flutter — Section-by-Section Parity Audit</h2>
+          <p>Har Next.js page/module ka direct comparison Flutter <code>e:\new-admin\lib</code> ke saath</p>
+        </div>
+        <span class="badge b-info">15 Modules Checked</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Section</th>
+              <th>Next.js Mein Kya Tha</th>
+              <th>Flutter Mein Kya Hai</th>
+              <th>Kya Missing / Kami Hai</th>
+              <th>Parity</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Auth &amp; Login</strong><br><code>login_screen.dart</code></td>
+              <td>Login, Email/SMS OTP, Reset Password, circular branding, token refresh via same-origin proxy</td>
+              <td>Login, Email/SMS OTP, Forgot/Reset Password, circular <code>MaBabaLogo</code>, System/Light/Dark switch</td>
+              <td>Cross-origin refresh cookie (<code>*.vercel.app</code>) same-origin proxy ya <code>.mababa.store</code> subdomain ke bina refresh par fail ho sakti hai; Change Password for logged-in admin missing</td>
+              <td><span class="badge b-ok">92%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Dashboard</strong><br><code>dashboard_screen.dart</code></td>
+              <td>6 KPIs, Redis cache indicator + response time, Recent Orders, Quick Actions</td>
+              <td>Modular <code>RepaintBoundary</code> KPI grid, Recent Orders (horizontal scroll), Quick Actions, Redis Hit badge</td>
+              <td>Revenue/Orders chart widget (7d/30d trend), date-range switcher, aur Quick Low-Stock click-to-restock drawer add ho sakte hain</td>
+              <td><span class="badge b-ok">95%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Products List</strong><br><code>products_screen.dart</code></td>
+              <td>Infinite scroll (7/batch), KPI summary, Search + Category + Status filter, Bulk delete, Thumbnails, Row <code>⋯</code> actions</td>
+              <td>Infinite scroll (7/batch), 4 KPIs, Search/Category/Status filter, Bulk delete, <code>HorizontalScrollBox</code></td>
+              <td>Inline Active/Draft quick toggle, flat category filter dropdown (tree indentation missing), loading shimmer skeleton missing, optimistic insert after save missing</td>
+              <td><span class="badge b-ok">88%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Product Add / Edit</strong><br><code>product_form_dialog.dart</code></td>
+              <td>3-step Studio, Colour variants, Size Matrix, <strong>OwnerProfitDesk</strong>, <strong>StorefrontLivePreview</strong>, <strong>RichTextEditor</strong>, <strong>PublishSuccessModal</strong>, Image Compression + SHA-256</td>
+              <td>3-step Studio, Colour variants, Size Matrix + Measurements, Category Specs, Shipping, Policies, Local draft save, Deferred Cloudinary upload</td>
+              <td><strong>Missing:</strong> Client-side image compression, SHA-256 duplicate check, Camera RAW/3:4 ratio guard, Live Mobile Storefront Preview, Owner Profit/Margin Desk, HTML Rich Text Editor, Publish Success Modal, Color-combo matrix UI</td>
+              <td><span class="badge b-warn">76%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Categories &amp; Brands</strong><br><code>categories_screen.dart</code></td>
+              <td>Collapsible Category Tree, <code>CategoryBasicDetails</code>, Variable Assigner, Attribute Assigner, <strong>CategorySizeMeasurements</strong>, Category Image, Brand CRUD + Delete</td>
+              <td>2 Tabs (Categories + Brands), indented list, Add/Edit Category with Variables &amp; Attributes chips, Add/Edit Brand</td>
+              <td><strong>Missing:</strong> Dedicated <code>CategorySizeMeasurements</code> (Size chart measurement columns per category), Collapsible tree UI, Category Image upload, <strong>Delete Brand</strong> button, Search bar</td>
+              <td><span class="badge b-warn">74%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Variables</strong><br><code>variables_screen.dart</code></td>
+              <td>5-field Add/Edit form, Type presets, Values + Slugs + Auto-slug, Bulk Paste, Up/Down reorder, Categories Used + Safe delete warning</td>
+              <td>1:1 Next.js parity achieved (5-field form, Presets, Bulk Add, Up/Down reorder, 6-col table, warning)</td>
+              <td>Minor: Color Hex Picker swatch input for Colour variable values direct edit mein aur visual ho sakta hai</td>
+              <td><span class="badge b-ok">98%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Attributes</strong><br><code>attributes_screen.dart</code></td>
+              <td>Attribute CRUD, Type/Unit/Options/Filterable/Categories Used</td>
+              <td>Attributes CRUD with Name, Values, Scope/Type</td>
+              <td>Category usage count badge, Measurement unit presets, aur Search/Filter bar enhance karna chahiye</td>
+              <td><span class="badge b-warn">82%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Orders &amp; Order Detail</strong><br><code>orders_screen.dart</code><br><code>order_detail_screen.dart</code></td>
+              <td>Order KPI summary, Status/Payment filter, Pagination, Detail timeline, COD collect, Shipment, Notes, <strong>Tax Invoice Print</strong>, <strong>Thermal Label</strong>, <strong>CSV Export</strong></td>
+              <td>Status/Payment filter, Search, Detail view with Status/COD/Shipment/Notes &amp; items</td>
+              <td><strong>Missing:</strong> Order list pagination (all orders truncated if &gt; default backend limit), <strong>Tax Invoice &amp; Shipping Label modal/print</strong>, <strong>CSV Export</strong>, Order Timeline visual stepper, Order KPI strip</td>
+              <td><span class="badge b-warn">72%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Users &amp; User Inspect</strong><br><code>users_screen.dart</code><br><code>user_detail_screen.dart</code></td>
+              <td>User List KPIs, Search/Role/Status, Pagination + Page size, <code>⋯</code> Quick Actions, User Inspect (Banner, 3 KPIs, Order History, Addresses, Personal Info, Account Controls)</td>
+              <td>User Inspect (`UserDetailScreen`) ab Next.js 1:1 modular parity mein hai; Users list search + filters + Inspect link hai</td>
+              <td>Users list mein pagination (hardcoded <code>limit: 50</code>), 4 User KPI cards, aur inline row <code>⋯</code> quick Suspend/Delete menu missing hai</td>
+              <td><span class="badge b-ok">88%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Inventory</strong><br><code>inventory_screen.dart</code></td>
+              <td>Real-time SKU stock table, Low stock toggle, Summary counts, Inline quick stock adjust, Pagination</td>
+              <td>Search + Low Stock chip, Stock update modal (<code>stock</code> &amp; <code>threshold</code>)</td>
+              <td>Hardcoded <code>limit: 100</code> (100 se zyada SKUs chhup jayenge — pagination missing), KPI strip &amp; quick <code>+10 / -1</code> inline stock buttons missing</td>
+              <td><span class="badge b-warn">75%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Redis Cache</strong><br><code>cache_screen.dart</code></td>
+              <td>Stats cards, Hit Rate, Selective purge by Product ID, Clear All Modal, 10 TTL Presets, Activity logs</td>
+              <td>Full 10 TTL controls with presets, Stats cards, Purge by Product ID, Clear All, Activity logs</td>
+              <td>Auto-refresh toggle &amp; CSV/JSON log filter minimal polish only</td>
+              <td><span class="badge b-ok">96%</span></td>
+            </tr>
+            <tr>
+              <td><strong>Coupons / Reviews / Banners / Settings</strong><br><code>simple_pages.dart</code></td>
+              <td>UI tables / settings grid powered by static <code>src/data/mock</code> placeholders</td>
+              <td>UI tables / settings grid powered by static <code>_mock*</code> arrays + placeholder toasts</td>
+              <td>Donon panels mein backend API missing hai — production store ke liye real Django CRUD + DB tables chahiye (Coupons validation, Review moderation/approve, Banner image upload, Store Settings persistence)</td>
+              <td><span class="badge b-crit">Mock Only</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 2: UI / UX Gaps -->
+    <section class="card searchable-section" id="ui-gaps">
+      <div class="sec-head">
+        <div>
+          <h2>2. UI &amp; UX Improvements — Admin Panel Mein Kya Kami Hai</h2>
+          <p>Visual polish, responsiveness, perceived speed aur usability gaps jo direct user experience ko affect karte hain</p>
+        </div>
+        <span class="badge b-warn">9 UI Enhancements</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="box">
+          <h3>1. Heavy 1.57 MB Logo Asset <span class="badge b-crit">High Impact</span></h3>
+          <ul>
+            <li><code>assets/images/logo.png</code> ka size <strong>1,568 KB (~1.57 MB)</strong> hai aur har session mein download hota hai jabki UI mein sirf <code>36px–78px</code> render hota hai.</li>
+            <li><strong>Fix:</strong> Isse <code>256×256</code> optimized PNG/WebP (~25–40 KB) mein compress karein — <strong>97% asset weight reduction</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h3>2. Blank Screen During First Web Boot <span class="badge b-warn">UX</span></h3>
+          <ul>
+            <li><code>web/index.html</code> mein koi HTML splash loader nahi hai; <code>flutter_bootstrap.js</code> + <code>main.dart.js</code> load hone tak user ko 2–4 sec khali screen dikhti hai.</li>
+            <li><strong>Fix:</strong> Lightweight CSS-only Ma Baba circular spinner splash add karein jo first Flutter frame par fade-out ho.</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h3>3. Photo Studio Missing Progress &amp; Badges <span class="badge b-crit">UX</span></h3>
+          <ul>
+            <li><code>PhotoStudioStep</code> &amp; <code>MediaSlotsSection</code> mein upload % progress bar, image resolution (<code>750×1000</code>), aspect ratio badge (<code>3:4 ✓</code>), size savings badge (<code>4.2 MB → 180 KB</code>), aur drag-reorder missing hai.</li>
+            <li>Agar 1 photo fail ho to individual <strong>Retry</strong> button slot par hona chahiye.</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h3>4. Missing Shimmer / Skeleton Loaders <span class="badge b-warn">Polish</span></h3>
+          <ul>
+            <li>Products, Orders, Inventory, Users, Categories sabhi plain centered <code>CircularProgressIndicator()</code> dikhate hain.</li>
+            <li><strong>Fix:</strong> Reusable table &amp; KPI skeleton shimmer cards lagayein taaki layout jump na kare aur app crisp feel kare.</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h3>5. Rich Text Toolbar Missing in Description <span class="badge b-warn">Parity</span></h3>
+          <ul>
+            <li>Next.js mein <code>RichTextEditor</code> (Bold, Italic, Headings, Bullet/Ordered Lists) tha; Flutter plain multiline text save karta hai jisse PDP formatting flat lagti hai.</li>
+            <li><strong>Fix:</strong> Lightweight formatting toolbar (Markdown-to-HTML ya simple Bold/Bullet/Heading helper bar) add karein.</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h3>6. No Live Storefront Mobile Preview <span class="badge b-info">Feature UI</span></h3>
+          <ul>
+            <li>Next.js ke right pane mein <code>StorefrontLivePreview</code> tha jisse admin likhte waqt dekh sakta tha ki customer mobile card par title, discount badge aur price kaisa dikhega.</li>
+            <li><strong>Fix:</strong> Desktop wide modal (`&gt;= 1200px`) ya "Preview Card" drawer button Step 3 header mein add karein.</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h3>7. Top Header Utilities Missing <span class="badge b-info">Admin UX</span></h3>
+          <ul>
+            <li><code>AdminShell</code> top header mein <strong>Quick Search (`Ctrl+K`)</strong>, <strong>Alerts Bell</strong> (low stock + pending orders badge), aur <strong>Current Admin Profile Chip</strong> (name, role, quick logout/profile) missing hai.</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h3>8. Category Dropdown &amp; Tree UI <span class="badge b-warn">Scalability</span></h3>
+          <ul>
+            <li><code>ProductsScreen</code> filter dropdown aur <code>CategoriesScreen</code> list flat hai; 100+ categories hone par indented expandable tree + searchable dropdown chahiye.</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h3>9. Two 930-Line Files Bache Hain <span class="badge b-info">Maintainability</span></h3>
+          <ul>
+            <li>Pure app mein koi 1000+ file nahi hai, par <code>single_product_size_section.dart</code> (<code>934</code> lines) aur <code>variables_screen.dart</code> (<code>928</code> lines) ko sub-widgets mein split karna maintainibility ke liye best rahega.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Missing Business Logic -->
+    <section class="card searchable-section" id="logic-gaps">
+      <div class="sec-head">
+        <div>
+          <h2>3. Kya Logic Nahi Hai / Kya Add Karna Chahiye</h2>
+          <p>Functional business logic aur operational tools jo Next.js ya real e-commerce production admin ke liye zaroori hain</p>
+        </div>
+        <span class="badge b-crit">10 Logic Gaps Found</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="box">
+          <h3>A. Product Studio &amp; Profit Logic</h3>
+          <ul>
+            <li><strong>Client-Side Image Compression &amp; Quality Guard:</strong> 25MB/RAW validation, Web Canvas auto-resize/WebP compression (target &lt; 300KB), SHA-256 duplicate photo blocker, 3:4 aspect check.</li>
+            <li><strong>Owner Profit &amp; Margin Desk:</strong> GST inclusive calculation, Net Profit / Unit, Margin % health badge (<code>&ge;35%</code> green), aur Total Inventory Capital deployed calculator (already Next.js mein <code>OwnerProfitDesk.tsx</code> mein hai).</li>
+            <li><strong>Category Size Chart Column Mapping:</strong> <code>CategoriesScreen</code> mein <code>CategorySizeMeasurements</code> add karein taaki har category (Shirt vs Jeans vs Shoes) ke exact measurement columns DB se aayein.</li>
+            <li><strong>Bulk Price/MRP/Discount Calculator:</strong> MRP + "% OFF" daalne par selling price auto-calculate ya selected sizes mein percentage discount apply karna.</li>
+          </ul>
+        </div>
+
+        <div class="box">
+          <h3>B. Orders, Inventory, Users &amp; CMS Logic</h3>
+          <ul>
+            <li><strong>Orders Pagination + Invoice Print + CSV Export:</strong> <code>OrdersScreen</code> mein server-side page/limit pagination, <code>OrderDetailScreen</code> mein Tax Invoice + Shipping Label print view (`printing` / browser print view), aur CSV export download.</li>
+            <li><strong>Inventory Pagination + Bulk Stock Adjust:</strong> <code>limit: 100</code> hardcode hatakar infinite scroll/pagination + inline <code>+ / -</code> stock quick adjust.</li>
+            <li><strong>Users Pagination + Quick Actions + 4 KPI Cards:</strong> <code>limit: 50</code> hatakar Next/Prev page + inline Suspend/Reactivate/Delete action buttons.</li>
+            <li><strong>Brand Delete + Product Duplicate ("Clone Product"):</strong> <code>CategoriesScreen</code> mein Brand delete action, aur <code>ProductsScreen</code> mein 1-click "Duplicate Product" taaki naye similar designs add karne mein 10 seconds lagein.</li>
+            <li><strong>Real Backend APIs for 4 Mock Pages:</strong> <code>Coupons</code> (create/validate/toggle), <code>Reviews</code> (approve/hide/reply), <code>Banners</code> (upload banner image + schedule), <code>Settings</code> (store COD limit, free delivery threshold, GSTIN).</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: Production Risks & Bottlenecks -->
+    <section class="card searchable-section" id="prod-risks">
+      <div class="sec-head">
+        <div>
+          <h2>4. Production Main Kya-Kya Kami Aayegi (Critical Diagnostics)</h2>
+          <p>Live Vercel + Supabase + Cloudinary deployment par aane wali real issues aur unke exact root causes</p>
+        </div>
+        <span class="badge b-crit">6 Production Risks</span>
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Production Problem</th>
+              <th>Exact Root Cause in Code</th>
+              <th>Real Impact on Live Admin</th>
+              <th>Recommended Fix</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>1</td>
+              <td><strong>Cross-Origin Refresh Cookie Blocked (3PCD)</strong></td>
+              <td><code>flutter-super-admin-panel.vercel.app</code> aur <code>ma-baba-new-django-backend-v2.vercel.app</code> alag domains hain. Chrome/Safari third-party cookies block karte hain; Flutter Next.js ki tarah <code>/api/backend</code> rewrite proxy use nahi kar raha.</td>
+              <td>Admin har page refresh (`F5`) ya 15-min JWT expiry par <code>/auth/refresh</code> 401/COOKIE_MISSING dega aur baar-baar logout ho jayega.</td>
+              <td><strong>Same Custom Domain Family</strong> use karein (e.g. <code>admin.mababa.store</code> + <code>api.mababa.store</code> with <code>COOKIE_DOMAIN=.mababa.store</code>) <strong>OR</strong> Vercel Edge/Rewrite proxy <code>/api/backend/*</code> lagayein.</td>
+            </tr>
+            <tr>
+              <td>2</td>
+              <td><strong><code>backend.mababa.store</code> Legacy Express Par Hai</strong></td>
+              <td>Live check ne confirm kiya <code>backend.mababa.store/api</code> abhi bhi Express (<code>e:\backend</code>) serve kar raha hai, jabki naya Django backend <code>ma-baba-new-django-backend-v2.vercel.app</code> par hai.</td>
+              <td>Galat backend URL lagne par CORS fail ya purana Express schema mismatches aayenge.</td>
+              <td>Vercel par <code>backend.mababa.store</code> / <code>api.mababa.store</code> domain ko naye Django project par transfer karein aur <code>API_URL</code> update karein.</td>
+            </tr>
+            <tr>
+              <td>3</td>
+              <td><strong>CORS Preflight (<code>OPTIONS</code>) Extra Latency</strong></td>
+              <td>Alag domain par har <code>POST/PUT/PATCH/DELETE</code> + custom headers (<code>x-app-client</code>, <code>x-admin-user-id</code>) se pehle browser extra <code>OPTIONS</code> call bhejta hai.</td>
+              <td>Har admin action mein +120ms se +400ms waste hota hai (Vercel serverless cold start par aur zyada).</td>
+              <td>Same-origin Vercel rewrite proxy (<code>/api/backend</code>) use karne par zero CORS preflight lagta hai!</td>
+            </tr>
+            <tr>
+              <td>4</td>
+              <td><strong>Slow Product Save (Loop SQL Inserts)</strong></td>
+              <td><code>django-backend/routes/admin/products/views.py</code> mein <code>sync_product_variants</code> loop ke andar ek-ek karke <code>VariantImage.objects.create</code> &amp; <code>VariantSize.objects.create</code> karta hai.</td>
+              <td>Singapore Supabase Pooler latency (80–150ms/query) par 3 colours × 6 sizes = 25+ round-trips = <strong>3–5 sec sirf DB write</strong>!</td>
+              <td>Django mein <code>bulk_create()</code> + prefetched `VariableValue` dict use karein -> 25 queries se ghatkar 4 queries.</td>
+            </tr>
+            <tr>
+              <td>5</td>
+              <td><strong>Uncompressed Photos &amp; 4.5MB Proxy Limit</strong></td>
+              <td>Flutter raw 5–15MB photos bhejta hai. Direct signed upload fail hone par proxy <code>/admin/upload</code> Vercel ke 4.5MB limit par <code>HTTP 413</code> dega.</td>
+              <td>Slow upload, publish button hang feel, aur 4.5MB+ fallback crash.</td>
+              <td>Client-side Canvas compression (&lt; 300KB) + signature pre-warm + individual retry &amp; error reporting.</td>
+            </tr>
+            <tr>
+              <td>6</td>
+              <td><strong>Slow First Paint + Redundant Meta Fetches</strong></td>
+              <td><code>logo.png</code> 1.57MB + runtime <code>google_fonts</code> + no HTML splash + <code>_loadCatalogMeta()</code> har baar Add/Edit open karne par 3 APIs call karta hai.</td>
+              <td>Har baar Product modal kholne par 1–2s spinner aur slow initial boot.</td>
+              <td>256px compressed logo, bundled font, HTML loader, aur 5-min Riverpod/Memory cache for Categories/Variables/Attributes/Brands.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- Section 5: Production Speed Blueprint -->
+    <section class="card searchable-section" id="speed-plan">
+      <div class="sec-head">
+        <div>
+          <h2>5. Speed Optimization Plan — Photo Upload, Product Add &amp; Fetch Fast Kaise Karein</h2>
+          <p>Exact technical architecture jisse production par upload 15–30x aur product CRUD 4–10x fast ho jayega</p>
+        </div>
+        <span class="badge b-ok">Performance Blueprint</span>
+      </div>
+
+      <div style="display: grid; gap: 16px;">
+        <div class="flow-card">
+          <h3>A. Ultra-Fast Photo Upload Pipeline (Target: &lt; 1.5 sec for 6 Photos)</h3>
+          <div class="flow-compare">
+            <div class="before">
+              <strong>Current Bottleneck (Slow):</strong>
+              <ul>
+                <li>Raw <code>file_picker</code> bytes (e.g. 6 × 6 MB = <strong>36 MB</strong>) memory mein hold hote hain.</li>
+                <li>Publish click par hi <code>/admin/upload/signature/</code> request jaati hai, phir 36 MB upload hota hai.</li>
+                <li>1 photo timeout hone par poora batch abort ho jata hai; progress bar nahi hai.</li>
+              </ul>
+            </div>
+            <div class="after">
+              <strong>Optimized Solution (15x–30x Faster):</strong>
+              <ul>
+                <li><strong>1. Instant Web Canvas Compression on Select:</strong> Photo pick karte hi <code>max 1600px</code>, WebP/JPEG <code>q=0.84</code> par compress karein (36 MB → <strong>~1.2 MB total</strong>).</li>
+                <li><strong>2. Signature Pre-Warm:</strong> Category step / Form open hote hi <code>/admin/upload/signature/</code> background mein fetch karke 45-min valid timestamp cache rakhein.</li>
+                <li><strong>3. Smart Upload Queue + SHA-256 Dedupe:</strong> Duplicate hash skip karein, concurrency pool = 3 par progress % aur auto-retry (2x) lagayein; chahein to silent background queue se <strong>0ms wait on Publish</strong> milta hai!</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="flow-card">
+          <h3>B. Ultra-Fast Product Add &amp; Edit Pipeline (Target: &lt; 700ms End-to-End Save)</h3>
+          <div class="flow-compare">
+            <div class="before">
+              <strong>Current Bottleneck:</strong>
+              <ul>
+                <li>Har Add/Edit open par <code>_loadCatalogMeta()</code> 3 API calls (variables, attributes, brands) dubara maarta hai.</li>
+                <li>Django <code>sync_product_variants</code> &amp; <code>save_product_metadata</code> row-by-row DB inserts karta hai.</li>
+                <li>Save ke baad Flutter forced <code>_loadPage(1, refresh: true)</code> full list refetch karta hai.</li>
+              </ul>
+            </div>
+            <div class="after">
+              <strong>Optimized Solution:</strong>
+              <ul>
+                <li><strong>1. Shared Catalog Meta Store:</strong> Categories, Variables, Attributes, Brands ko app-level Riverpod/Singleton cache (5-min TTL + manual invalidate on taxonomy edit) mein rakhein → <strong>Add Product instant open (0ms)</strong>.</li>
+                <li><strong>2. Django <code>bulk_create()</code> Refactor:</strong> Variants ke sabhi <code>VariantImage</code> aur <code>VariantSize</code> objects list mein collect karke 1 SQL query each mein insert karein.</li>
+                <li><strong>3. Optimistic Table Patch:</strong> <code>POST/PUT</code> response mein aaya <code>data</code> product seedha <code>_products</code> state mein prepend/replace karein, aur Redis summary async refresh karein.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="flow-card">
+          <h3>C. Ultra-Fast Product Fetch &amp; App First-Load Pipeline (Target: &lt; 250ms Warm Navigation)</h3>
+          <div class="flow-compare">
+            <div class="before">
+              <strong>Current Bottleneck:</strong>
+              <ul>
+                <li><code>logo.png</code> 1.57 MB + runtime Google Fonts network calls.</li>
+                <li>Cross-origin API requests har non-GET par <code>OPTIONS</code> preflight pay karte hain.</li>
+                <li>Har tab switch (Products → Orders → Products) poori list dubara fetch karta hai.</li>
+              </ul>
+            </div>
+            <div class="after">
+              <strong>Optimized Solution:</strong>
+              <ul>
+                <li><strong>1. Same-Origin / Shared Domain Routing:</strong> <code>admin.mababa.store</code> + <code>api.mababa.store</code> ya Vercel Edge proxy se CORS <code>OPTIONS</code> preflight overhead = <strong>0ms</strong> + HttpOnly cookie 100% reliable.</li>
+                <li><strong>2. Stale-While-Revalidate (SWR) Screen Cache:</strong> Tab switch par last fetched products instant dikhayein aur background mein silently update karein.</li>
+                <li><strong>3. Asset Diet + Cloudinary Thumbnails:</strong> <code>logo.png</code> &lt; 40 KB karein, local Inter font bundle karein, aur har grid image ko <code>w_120,h_120,c_fill,q_auto,f_auto</code> se serve karein.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Interactive Execution Roadmap -->
+    <section class="card searchable-section" id="roadmap">
+      <div class="sec-head">
+        <div>
+          <h2>6. Step-by-Step Proper Implementation Plan (Interactive Checklist)</h2>
+          <p>Checkboxes browser <code>localStorage</code> mein save hote hain — Phase 1 se Phase 4 order mein implement karein</p>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span id="progressText" style="font-size:12px; font-weight:800; color:var(--text-muted);">0 / 0 Done</span>
+          <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progressBar"></div></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="phase-card">
+          <h3>Phase 1 — Production Critical &amp; Core Fixes <span class="badge b-crit">P0 • Immediate</span></h3>
+          <label class="task-item"><input type="checkbox" data-task="p1-domain" /><span><strong>Fix Production Domain &amp; Refresh Cookie:</strong> Connect <code>api.mababa.store</code> to Django backend + host Flutter Admin on <code>admin.mababa.store</code> (or Vercel <code>/api/backend</code> proxy) taaki cross-origin 3PCD refresh failure na ho.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p1-logo" /><span><strong>Compress <code>assets/images/logo.png</code>:</strong> 1.57 MB se 256×256 (~35 KB) optimize karein + <code>web/index.html</code> mein branded HTML loading splash add karein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p1-pagination" /><span><strong>Add Pagination Everywhere:</strong> <code>OrdersScreen</code>, <code>InventoryScreen</code> (remove 100 cap), aur <code>UsersScreen</code> (remove 50 cap) mein proper page/scroll pagination + KPI bars lagayein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p1-fonts" /><span><strong>Eliminate Runtime Google Fonts Delay:</strong> Inter font weights locally <code>assets/fonts/</code> mein bundle karke <code>pubspec.yaml</code> mein register karein.</span></label>
+        </div>
+
+        <div class="phase-card">
+          <h3>Phase 2 — Speed Multiplier (Upload + Add + Fetch) <span class="badge b-warn">P1 • High ROI</span></h3>
+          <label class="task-item"><input type="checkbox" data-task="p2-compress" /><span><strong>Web Canvas Image Compressor + SHA-256 Guard:</strong> Image selection par hi max <code>1600px</code> WebP/JPEG compression (&lt; 300KB), duplicate hash skip, RAW block, aur <code>3:4</code> aspect badge dikhayein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p2-upload-ux" /><span><strong>Upload Signature Pre-Warm + Progress + Retry:</strong> Signature preload karein, concurrency pool (3–4) with per-slot upload progress %, aur fail par individual Retry button dein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p2-meta-cache" /><span><strong>App-Wide Catalog Meta Store:</strong> Categories, Variables, Attributes, Brands ko shared Riverpod/Singleton 5-min cache mein rakhein taaki Product modal 0ms mein khule.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p2-django-bulk" /><span><strong>Django <code>bulk_create()</code> + Optimistic Table Insert:</strong> <code>sync_product_variants</code> mein batch inserts karein aur Flutter <code>ProductsScreen</code> mein save ke turant baad optimistic row update lagayein.</span></label>
+        </div>
+
+        <div class="phase-card">
+          <h3>Phase 3 — Next.js Full Feature Parity &amp; UI Upgrade <span class="badge b-info">P2 • Parity</span></h3>
+          <label class="task-item"><input type="checkbox" data-task="p3-profit" /><span><strong>Owner Profit &amp; Investment Desk:</strong> Pricing section mein live GST, Net Profit/Unit, Margin % badge aur Inventory Investment card add karein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p3-preview" /><span><strong>Live Storefront Mobile Preview + Rich Description Toolbar:</strong> Product Studio mein mobile preview drawer aur Bold/Italic/Heading/Bullets formatting bar add karein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p3-invoice" /><span><strong>Order Tax Invoice, Shipping Label &amp; CSV Export:</strong> <code>OrderDetailScreen</code> mein printable GST Tax Invoice + Thermal Label aur <code>OrdersScreen</code> mein CSV export button add karein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p3-cat-meas" /><span><strong>Category Size Measurements + Tree View + Brand Delete:</strong> <code>CategoriesScreen</code> mein expandable tree UI, Category Image upload, Size Chart Measurements selector aur Brand Delete lagayein.</span></label>
+        </div>
+
+        <div class="phase-card">
+          <h3>Phase 4 — Real CMS Backend, UX Polish &amp; QA <span class="badge b-ok">P3 • Scale</span></h3>
+          <label class="task-item"><input type="checkbox" data-task="p4-cms" /><span><strong>Replace 4 Mock Screens with Live Django APIs:</strong> <code>Coupons</code>, <code>Reviews</code>, <code>Banners</code> aur <code>Settings</code> tables/endpoints Django mein banakar connect karein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p4-shell" /><span><strong>Global Command Search (`Ctrl+K`) + Alerts Bell + Duplicate Product:</strong> Top header notifications/search aur 1-click "Clone Product" add karein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p4-split" /><span><strong>Split Remaining ~930-Line Files + Skeleton Loaders:</strong> <code>single_product_size_section.dart</code> aur <code>variables_screen.dart</code> ko modularize karein aur table shimmer skeletons lagayein.</span></label>
+          <label class="task-item"><input type="checkbox" data-task="p4-test" /><span><strong>Automated Test Expansion:</strong> Order detail, Categories, Inventory pagination, aur Image compression helper par unit/widget tests add karein.</span></label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      const themeBtn = document.getElementById("toggleThemeBtn");
+      const savedTheme = localStorage.getItem("mb_audit_theme") || "dark";
+      html.setAttribute("data-theme", savedTheme);
+
+      themeBtn.addEventListener("click", () => {
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+        localStorage.setItem("mb_audit_theme", next);
+      });
+
+      const checkboxes = Array.from(document.querySelectorAll('input[type="checkbox"][data-task]'));
+      const progressText = document.getElementById("progressText");
+      const progressBar = document.getElementById("progressBar");
+
+      function updateProgress() {
+        const state = {};
+        let done = 0;
+        checkboxes.forEach((cb) => {
+          const id = cb.getAttribute("data-task");
+          state[id] = cb.checked;
+          if (cb.checked) done++;
+          cb.closest(".task-item").classList.toggle("done", cb.checked);
+        });
+        localStorage.setItem("mb_audit_tasks_v1", JSON.stringify(state));
+        const pct = checkboxes.length ? Math.round((done / checkboxes.length) * 100) : 0;
+        progressText.textContent = `${done} / ${checkboxes.length} Done (${pct}%)`;
+        progressBar.style.width = `${pct}%`;
+      }
+
+      try {
+        const saved = JSON.parse(localStorage.getItem("mb_audit_tasks_v1") || "{}");
+        checkboxes.forEach((cb) => {
+          const id = cb.getAttribute("data-task");
+          if (saved[id]) cb.checked = true;
+          cb.addEventListener("change", updateProgress);
+        });
+      } catch (_) {}
+      updateProgress();
+
+      const searchBox = document.getElementById("searchBox");
+      const sections = Array.from(document.querySelectorAll(".searchable-section"));
+      searchBox.addEventListener("input", () => {
+        const q = searchBox.value.trim().toLowerCase();
+        sections.forEach((sec) => {
+          if (!q) {
+            sec.style.display = "";
+            sec.querySelectorAll("tbody tr, .box, .flow-card, .phase-card").forEach((el) => {
+              el.style.display = "";
+            });
+            return;
+          }
+          let anyVisible = false;
+          const blocks = sec.querySelectorAll("tbody tr, .box, .flow-card, .phase-card");
+          if (blocks.length === 0) {
+            anyVisible = sec.textContent.toLowerCase().includes(q);
+          } else {
+            blocks.forEach((el) => {
+              const hit = el.textContent.toLowerCase().includes(q);
+              el.style.display = hit ? "" : "none";
+              if (hit) anyVisible = true;
+            });
+          }
+          sec.style.display = anyVisible ? "" : "none";
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
