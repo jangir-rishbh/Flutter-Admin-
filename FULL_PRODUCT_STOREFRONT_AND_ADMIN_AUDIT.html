@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ma Baba Store — Full Storefront Fetch, Pricing, Low Stock, Policy & Admin Product Audit</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #162033;
+      --border: #26334d;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --crit: #ef4444;
+      --info: #818cf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 20px 60px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #172554 0%, #0f172a 65%, #1e1b4b 100%);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 26px 28px;
+      margin-bottom: 24px;
+    }
+    header h1 { margin: 0 0 8px; font-size: 24px; letter-spacing: -0.02em; color: #fff; }
+    header p { margin: 0; color: #cbd5e1; font-size: 14px; }
+    .meta-row {
+      display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px;
+    }
+    .chip {
+      font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px; margin-bottom: 24px;
+    }
+    .kpi {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px;
+    }
+    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 700; }
+    .kpi .val { font-size: 26px; font-weight: 800; margin: 6px 0 4px; color: #fff; }
+    .kpi .sub { font-size: 12px; color: var(--muted); }
+    .section {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 22px 24px; margin-bottom: 22px;
+    }
+    .section h2 {
+      margin: 0 0 14px; font-size: 18px; color: #f8fafc;
+      display: flex; align-items: center; gap: 10px;
+      border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .badge {
+      display: inline-block; font-size: 11px; font-weight: 800; padding: 3px 8px;
+      border-radius: 6px; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap;
+    }
+    .b-ok { background: rgba(34, 197, 94, 0.15); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .b-p0 { background: rgba(239, 68, 68, 0.18); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.45); }
+    .b-p1 { background: rgba(245, 158, 11, 0.16); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .b-p2 { background: rgba(129, 140, 248, 0.16); color: #a5b4fc; border: 1px solid rgba(129, 140, 248, 0.4); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: #0f172a; color: #94a3b8; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+    tr:hover td { background: rgba(30, 41, 59, 0.45); }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px; background: #0f172a; color: #7dd3fc; padding: 2px 6px; border-radius: 5px;
+      border: 1px solid #1e293b;
+    }
+    .phase-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; margin-top: 14px;
+    }
+    .phase-card h3 { margin: 0 0 8px; font-size: 15px; color: #38bdf8; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    li { margin-bottom: 6px; font-size: 13.5px; }
+    .callout {
+      background: rgba(239, 68, 68, 0.08); border-left: 4px solid var(--crit);
+      padding: 12px 16px; border-radius: 8px; font-size: 13.5px; margin: 12px 0;
+    }
+    .callout-ok {
+      background: rgba(34, 197, 94, 0.08); border-left: 4px solid var(--ok);
+      padding: 12px 16px; border-radius: 8px; font-size: 13.5px; margin: 12px 0;
+    }
+    .footer-note {
+      text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 26px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Ma Baba Store — Storefront Fetch, Price, Low Stock, Policy &amp; Admin Product Audit</h1>
+      <p>End-to-end technical audit across <strong>Next.js Storefront</strong> (<code>e:\frontend</code>), <strong>Django Backend</strong> (<code>e:\django-backend</code>), and <strong>Flutter Admin</strong> (<code>e:\new-admin</code>), backed by live database &amp; API inspection.</p>
+      <div class="meta-row">
+        <span class="chip">Date: 2026-12-02</span>
+        <span class="chip">Live Catalog Audited: 6 Active Products</span>
+        <span class="chip">P0 Critical Bugs: 4</span>
+        <span class="chip">P1 High Bugs: 7</span>
+        <span class="chip">P2 Polish Items: 4</span>
+      </div>
+    </header>
+
+    <!-- Live DB Snapshot -->
+    <div class="kpi-grid">
+      <div class="kpi">
+        <div class="label">Live DB Consistency</div>
+        <div class="val" style="color:#4ade80;">6 / 6 Clean</div>
+        <div class="sub">0 price &gt; MRP, 0 stock mismatch between Product / Variant / Size tables</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Order Security &amp; Stock Lock</div>
+        <div class="val" style="color:#f87171;">CRITICAL GAP</div>
+        <div class="sub">OrderCreateView trusts client price/total &amp; does not reject stock &lt; qty</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Low Stock Consistency</div>
+        <div class="val" style="color:#fbbf24;">PARTIAL</div>
+        <div class="sub">Simple/Multi products drop threshold; Cards/Table hardcode 3 &amp; 10</div>
+      </div>
+      <div class="kpi">
+        <div class="label">Policies &amp; Delivery Sync</div>
+        <div class="val" style="color:#4ade80;">VERIFIED OK</div>
+        <div class="sub">Return policy, badges, Free Delivery &amp; Express dispatch synced E2E</div>
+      </div>
+    </div>
+
+    <!-- Executive Health Summary -->
+    <div class="section">
+      <h2>1. Live Database &amp; API Check Results</h2>
+      <div class="callout-ok">
+        <strong>Aaj ke live catalog check ka result (read-only audit on <code>ProductListView</code> + <code>ProductDetailView</code> + DB):</strong><br/>
+        • Total Products: <strong>6 Active, 0 Draft</strong> | Products ID <code>227–232</code> sabhi me valid price, MRP, stock, inventory, policy &amp; shipping rows present hain.<br/>
+        • Listing API vs Detail API price &amp; stock bilkul match kar rahe hain (e.g., ID 227: ₹1299 / ₹2499 / 118 pcs; ID 229–231: ₹499 / ₹999 / 60 pcs; ID 232: ₹599 / ₹1299 / 77 pcs).<br/>
+        • <code>_is_free_delivery</code>, <code>_size_measurements</code>, <code>_size_pricing</code> jaise internal specification keys storefront ke public <code>specifications</code> list me leak <strong>nahi</strong> ho rahe (cleanly filtered by <code>to_spec_list</code>).
+      </div>
+      <p style="font-size:13.5px; color:var(--muted); margin-bottom:0;">
+        Halanki current 6 products healthy hain, <strong>real traffic, low stock scenarios, simple products, size-based pricing, aur production orders</strong> ke liye neeche diye gaye code-level bugs catch hue hain jinhe fix karna zaroori hai.
+      </p>
+    </div>
+
+    <!-- Storefront Fetch Audit -->
+    <div class="section">
+      <h2>2. Storefront Product Fetch Audit (<code>e:\frontend</code> + <code>routes/products</code>)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:16%;">Area</th>
+            <th style="width:12%;">Severity</th>
+            <th style="width:36%;">Exact Code Location &amp; Problem</th>
+            <th style="width:36%;">Impact &amp; Required Fix</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>New Arrivals &amp; Sale Routes</strong></td>
+            <td><span class="badge b-p1">P1 High</span></td>
+            <td><code>src/app/category/[slug]/page.tsx</code> (L15–16, L89–93) maps <code>new-arrivals</code> &amp; <code>sale</code> to <code>id: 0</code>, passing <code>categoryId: undefined</code> to <code>ProductListView</code>.</td>
+            <td>Customer ko <code>/category/new-arrivals</code> ya <code>/category/sale</code> kholne par <strong>saare products</strong> dikhte hain. Fix: <code>ProductListView</code> me <code>isNew=true</code> &amp; <code>onSale=true</code> filters add karein.</td>
+          </tr>
+          <tr>
+            <td><strong>Home Name Blacklist &amp; Trust Claim</strong></td>
+            <td><span class="badge b-p1">P1 High</span></td>
+            <td><code>src/app/page.tsx</code> (L28–41) <code>isDisplayableProduct</code> blocks names like <code>"wallet"</code> / <code>"t shirt"</code>; L99–100 hardcodes <em>"Free Express Delivery On all prepaid orders"</em>.</td>
+            <td>Real products named "Wallet" hide ho sakte hain, aur Checkout non-free single item par ₹50 leta hai (claim mismatch). Blacklist ko strict <code>test</code> prefix tak limit karein aur home copy accurate karein.</td>
+          </tr>
+          <tr>
+            <td><strong>SEO Meta Tags Ignored</strong></td>
+            <td><span class="badge b-p2">P2</span></td>
+            <td><code>src/app/[category]/[subcategory]/[slug]/page.tsx</code> (L17–66) &amp; <code>src/app/product/[id]/page.tsx</code> (L9–46) ignore <code>product.seo</code>.</td>
+            <td>Use <code>product.seo?.metaTitle</code>, <code>metaDescription</code>, <code>keywords</code> with graceful fallback.</td>
+          </tr>
+          <tr>
+            <td><strong>Search Coverage</strong></td>
+            <td><span class="badge b-p2">P2</span></td>
+            <td><code>routes/products/views.py</code> (L122–127) searches only <code>name</code>, <code>brand</code>, <code>slug</code>.</td>
+            <td>Tags (<code>ProductFilter.tags</code>) aur Category name search me match nahi hote — <code>Q(filter_meta__tags__icontains=...)</code> ya category match add karein.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pricing & Orders Audit -->
+    <div class="section">
+      <h2>3. Pricing, Size Pricing &amp; Order Security Audit</h2>
+      <div class="callout">
+        <strong>Sabse Bada Risk (P0 Security Bug):</strong> Django ka <code>OrderCreateView</code> client se aaye <code>price</code> aur <code>totalAmount</code> par bharosa karta hai aur server par DB ke selling price ya size price se cross-verify nahi karta!
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:18%;">Component</th>
+            <th style="width:12%;">Severity</th>
+            <th style="width:35%;">Verified Finding</th>
+            <th style="width:35%;">Exact Fix</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Server Order Price &amp; Shipping Tamper Check</strong></td>
+            <td><span class="badge b-p0">P0 Critical</span></td>
+            <td><code>routes/orders/views.py</code> (L61, L112, L127): <code>total_amount = body.get("totalAmount")</code> aur item <code>price</code> directly save ho jate hain bina DB price verify kiye.</td>
+            <td>Server-side authoritative price lookup from <code>VariantSize.price</code> / <code>ProductVariant.price</code> / <code>Product.selling_price</code>, aur server shipping fee calculation (0 if free delivery item or qty &gt; 1, else 50) + Razorpay amount match.</td>
+          </tr>
+          <tr>
+            <td><strong>Size-Specific Price in Cart</strong></td>
+            <td><span class="badge b-p0">P0 Critical</span></td>
+            <td><code>routes/cart/views.py</code> (L51, L93, L145–171): <code>attach_cart_products</code> sirf <code>ProductVariant.price</code> return karta hai, <code>VariantSize.price</code> / <code>mrp</code> ignore karta hai.</td>
+            <td>Agar user ne Size XXL select kiya hai jiska alag rate (<code>different_price</code>) hai, Cart aur Checkout galat base rate dikhayenge. Selected <code>size</code> ki row se exact <code>price</code> &amp; <code>mrp</code> resolve karein.</td>
+          </tr>
+          <tr>
+            <td><strong>Tax Inclusive Label</strong></td>
+            <td><span class="badge b-p2">P2</span></td>
+            <td><code>ProductBuyBox/index.tsx</code> (L202) always renders <code>inclusive of all taxes</code> hardcoded.</td>
+            <td>Check <code>product.tax?.taxIncludedInPrice !== false</code> (if tax metadata persisted).</td>
+          </tr>
+          <tr>
+            <td><strong>Size-wise Price on Product Page</strong></td>
+            <td><span class="badge b-ok">Working OK</span></td>
+            <td><code>useProductDetailVariant.ts</code> (L208–236) &amp; <code>utils/product_helpers.py</code> (L348–379) correctly pick numeric per-size price &amp; MRP and strip <code>costPrice</code> publicly.</td>
+            <td>Koi change required nahi.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Stock & Low Stock Audit -->
+    <div class="section">
+      <h2>4. Stock &amp; Low-Stock System Audit (Admin + Storefront + Checkout)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:18%;">System Point</th>
+            <th style="width:12%;">Severity</th>
+            <th style="width:35%;">Verified Code Gap</th>
+            <th style="width:35%;">How It Fails in Production &amp; Fix</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Checkout / Order Stock Locking &amp; Guard</strong></td>
+            <td><span class="badge b-p0">P0 Critical</span></td>
+            <td><code>routes/orders/views.py</code> (L105–164): <code>Order</code> pehle create hota hai, stock check 0 hai, <code>select_for_update()</code> missing hai, aur <code>max(0, stock - qty)</code> silently clamp karta hai.</td>
+            <td>Agar stock 1 ho aur user 5 order kare ya 2 users ek saath buy karein, dono orders succeed ho jayenge (overselling!). Wrap in <code>transaction.atomic()</code> + <code>select_for_update()</code>, verify <code>avail &gt;= qty</code> before order create, return <code>409 Conflict</code> if short.</td>
+          </tr>
+          <tr>
+            <td><strong>Simple Products Bypass Stock Check &amp; Low-Stock UI</strong></td>
+            <td><span class="badge b-p0">P0 Critical</span></td>
+            <td><code>ProductDetails/index.tsx</code> (L110, L186): <code>if (isVariableProduct &amp;&amp; outOfStock)</code>.<br/><code>ProductBuyBox/index.tsx</code> (L99–101, L205): <code>{isVariableProduct &amp;&amp; ...}</code> &amp; <code>Boolean(selectedSize &amp;&amp; ...)</code>.</td>
+            <td>1) <strong>Stock=0 simple product</strong> bhi Add to Bag / Buy Now ho jata hai!<br/>2) Simple products aur bina-size colour products par <strong>Low Stock ("Only X left") &amp; Out of Stock badge kabhi nahi dikhta</strong>! Dono guards ko ALL product types par apply karein + legacy sizes out-of-stock disable karein.</td>
+          </tr>
+          <tr>
+            <td><strong>Quantity `+` Selector Has No Stock Cap</strong></td>
+            <td><span class="badge b-p1">P1 High</span></td>
+            <td><code>ProductDetails/index.tsx</code> (L255–258): <code>handleQuantityChange('inc')</code> unconditionally increments without checking <code>displayStock</code>.</td>
+            <td>Size stock 2 hone par bhi customer quantity 10 select karke checkout/cart try kar sakta hai. <code>qty &lt; maxStock</code> cap &amp; toast lagayein.</td>
+          </tr>
+          <tr>
+            <td><strong>Admin `lowStockAlert` Dropped on Save</strong></td>
+            <td><span class="badge b-p0">P0 Critical</span></td>
+            <td><code>product_payload_builder.dart</code> (L298–299): <code>lowStockThreshold</code> sirf <code>singleProductSizes.isNotEmpty</code> block me bheja jata hai — Multi-Colour aur Simple products (L110–220, L318–346) me missing!</td>
+            <td>Admin me simple ya multi-colour product ka Low Stock Alert threshold change karne par Django ko payload hi nahi jaata (hamesha default 5 reh jata hai). Top-level payload me hamesha bhejein.</td>
+          </tr>
+          <tr>
+            <td><strong>Hardcoded Thresholds (Card=3, Admin=10, Cart=5)</strong></td>
+            <td><span class="badge b-p1">P1 High</span></td>
+            <td>• <code>ProductCard/index.tsx</code> (L97): hardcoded <code>&lt;= 3</code> &amp; NO Out-of-Stock badge.<br/>• <code>products_screen.dart</code> (L259, L576) &amp; <code>AdminProductListView</code> (L614): hardcoded <code>&lt;= 10</code>.<br/>• <code>CartItemCard</code> (L58): hardcoded <code>&lt;= 5</code>.</td>
+            <td>Django ke <code>to_listing_api_product</code>, <code>to_admin_lean_product</code>, aur <code>attach_cart_products</code> me <code>lowStockThreshold</code> include karein; Admin KPI SQL me <code>stock_quantity &lt;= low_stock_threshold</code> use karein; ProductCard par <code>Sold Out</code> pill add karein jab <code>stock &lt;= 0</code>.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Admin Product Section & Policies Audit -->
+    <div class="section">
+      <h2>5. Admin Product Section &amp; Policy / Metadata Audit (<code>e:\new-admin</code> + Django)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:20%;">Feature / Section</th>
+            <th style="width:12%;">Status</th>
+            <th style="width:68%;">Detailed Finding</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Policies &amp; Delivery Badges</strong></td>
+            <td><span class="badge b-ok">Verified OK</span></td>
+            <td>Warranty presets, Return Policy, Conflict Guard (<code>No Return</code> clears <code>Easy Exchange</code>), Free Delivery sync, Custom badges, Live Trust Bar preview, Cart/Checkout ₹0 shipping &amp; Working Pincode checker sab properly synced aur tested hain.</td>
+          </tr>
+          <tr>
+            <td><strong>Duplicate `Country of Origin` Row</strong></td>
+            <td><span class="badge b-p2">P2</span></td>
+            <td><code>product_payload_builder.dart</code> (L38) <code>Country of Origin</code> ko <code>specifications</code> me dalta hai, aur Storefront <code>ProductInfoSections</code> (L175–178) use <strong>More Information</strong> table me bhi dikhata hai — isse product page par same row 2 alag accordions me repeat hoti hai. Fix: <code>ProductInfoSections</code> ke <code>EXCLUDED_SPEC_KEYS</code> me <code>countryoforigin</code> exclude karein.</td>
+          </tr>
+          <tr>
+            <td><strong>Product Video URL Not Shown on Storefront</strong></td>
+            <td><span class="badge b-p1">P1 High</span></td>
+            <td>Admin Form me <code>Product Video URL</code> hai aur Django <code>videoUrl</code> return karta hai, par Storefront <code>ProductGallery/index.tsx</code> me video player / badge abhi render nahi hota.</td>
+          </tr>
+          <tr>
+            <td><strong>Admin Table Filter / Sort / Low-Stock Click</strong></td>
+            <td><span class="badge b-p1">P1 High</span></td>
+            <td><code>products_screen.dart</code> (L24, L239–252, L304): Initial load 7 rows ka hai; <code>Brand</code> filter &amp; <code>Sort By</code> sirf memory me loaded 7 rows par lagte hain (poori DB par nahi), aur <strong>"Stock Attention" KPI card</strong> click karne par low-stock filter nahi khulta. Backend <code>AdminProductListView</code> me <code>brand</code>, <code>sort</code>, aur <code>lowStock=true</code> query params support add karein.</td>
+          </tr>
+          <tr>
+            <td><strong>Variant Endpoint Stock Sync</strong></td>
+            <td><span class="badge b-p2">P2</span></td>
+            <td><code>routes/admin/products/views.py</code> (L922–958) <code>AdminVariantDetailView</code> ek variant ka stock update/delete karta hai bina <code>ProductInventory.stock_quantity</code> ko recalculate kiye.</td>
+          </tr>
+          <tr>
+            <td><strong>Tax &amp; SEO Tables Unused in Django</strong></td>
+            <td><span class="badge b-p1">P1 Info</span></td>
+            <td><code>save_product_metadata</code> ke docstring me <code>ProductTax</code> &amp; <code>ProductSeo</code> likhe hain (aur SQLite schema me tables hain), lekin <code>routes/products/models.py</code> me ORM models aur Flutter Admin UI me GST/HSN &amp; Meta Title/Description inputs abhi missing hain.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Recommended Fix Plan -->
+    <div class="section">
+      <h2>6. Recommended Implementation Plan (Ready for Approval)</h2>
+
+      <div class="phase-card">
+        <h3>Phase 1 — Critical Production Security, Size Pricing &amp; Order Stock Safety (Backend P0)</h3>
+        <ul>
+          <li><strong>Authoritative Order Pricing + Shipping Check (<code>routes/orders/views.py</code>):</strong> Client <code>price</code> / <code>totalAmount</code> ko reject/override karein by recalculating exact price from <code>VariantSize</code> / <code>ProductVariant</code> / <code>Product</code> + shipping rule server-side (Razorpay paid amount bhi verify karein).</li>
+          <li><strong>Atomic Stock Check &amp; Row Lock (<code>routes/orders/views.py</code>):</strong> <code>with transaction.atomic()</code> + <code>select_for_update()</code> lagakar verify karein <code>available_stock &gt;= qty</code> before order create; kam stock par <code>409 Conflict</code> return karein.</li>
+          <li><strong>Cart Size-Specific Pricing + Low Threshold (<code>routes/cart/views.py</code>):</strong> <code>attach_cart_products</code> ko update karein taki chosen <code>size</code> ki <code>VariantSize.price</code> / <code>mrp</code> aur product <code>lowStockThreshold</code> exact return ho.</li>
+          <li><strong>Admin Low-Stock Payload Fix (<code>product_payload_builder.dart</code>):</strong> Simple aur Multi-Variant sabhi products me <code>lowStockThreshold</code> &amp; <code>lowStockAlert</code> hamesha payload me bhejein.</li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <h3>Phase 2 — Storefront Stock UX, Card Sold-Out, Category Special Slugs &amp; Gallery Video (Frontend + API P1)</h3>
+        <ul>
+          <li><strong>Simple Product &amp; Quantity Cap Protection (<code>ProductDetails</code> &amp; <code>ProductBuyBox</code>):</strong> Simple products par bhi Out-of-Stock block + Low Stock urgency dikhayein, legacy size buttons par out-of-stock disable karein, aur `+` quantity ko available <code>displayStock</code> par cap karein.</li>
+          <li><strong>Expose <code>lowStockThreshold</code> Everywhere + Card Badges (<code>utils/product_helpers.py</code>, <code>ProductCard</code>, <code>CartItemCard</code>):</strong> Listing, Cart, aur Admin Lean serializers me <code>lowStockThreshold</code> bhejein; <code>ProductCard</code> me hardcoded <code>&lt;= 3</code> ki jagah dynamic threshold aur <code>Sold Out</code> pill jab <code>stock &lt;= 0</code> dikhayein.</li>
+          <li><strong>Fix <code>/category/new-arrivals</code> &amp; <code>/category/sale</code> + Duplicate Country Row + Video Gallery:</strong> <code>ProductListView</code> me <code>isNew=true</code> &amp; <code>onSale=true</code> filters lagayein, <code>home/page.tsx</code> blacklist aur prepaid delivery copy clean karein, <code>ProductInfoSections</code> me duplicate <code>Country of Origin</code> spec hide karein, aur <code>ProductGallery</code> me <code>product.videoUrl</code> play button/modal add karein.</li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <h3>Phase 3 — Admin Products Table Server Filters &amp; Optional SEO/Tax Parity (Admin + Backend P1/P2)</h3>
+        <ul>
+          <li><strong>Server-Side Search/Brand/Sort &amp; Clickable Low-Stock Filter (<code>products_screen.dart</code> + <code>AdminProductListView</code>):</strong> <code>Stock Attention</code> KPI SQL ko <code>stock_quantity &lt;= low_stock_threshold</code> karein, KPI tap se <code>lowStock=true</code> filter trigger karein, aur Brand/Sort ko server-side execute karein.</li>
+          <li><strong>Optional SEO &amp; Tax Section Parity:</strong> Agar aap chahte hain ki har product ke custom <code>Meta Title / Meta Description / Keywords</code> aur <code>GST % / HSN Code</code> bhi Admin se save hokar Storefront &amp; Invoice me use hon, to ek compact <strong>Tax &amp; SEO</strong> card add karke Django me persist kiya ja sakta hai.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="footer-note">
+      Generated from verified codebase &amp; database audit: <code>e:\new-admin</code> • <code>e:\django-backend</code> • <code>e:\frontend</code><br/>
+      Aage badhne ke liye <strong>"do it"</strong> boliyega (ya batayein agar Phase 1–3 me koi specific change chahiye).
+    </div>
+  </div>
+</body>
+</html>

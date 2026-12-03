@@ -70,6 +70,9 @@ class ProductsRepository {
     int? categoryId,
     String? search,
     String? status,
+    String? brand,
+    String? sort,
+    bool lowStockOnly = false,
     bool refresh = false,
   }) async {
     final query = <String, dynamic>{
@@ -78,6 +81,9 @@ class ProductsRepository {
       if (categoryId != null) 'categoryId': categoryId,
       if (search != null && search.trim().isNotEmpty) 'search': search.trim(),
       if (status != null && status.isNotEmpty) 'status': status,
+      if (brand != null && brand.trim().isNotEmpty) 'brand': brand.trim(),
+      if (sort != null && sort.isNotEmpty) 'sort': sort,
+      if (lowStockOnly) 'lowStock': 'true',
       if (refresh) 'refresh': 'true',
     };
     final res = await ApiClient.instance.dio.get('/admin/products', queryParameters: query);

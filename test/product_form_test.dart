@@ -7,6 +7,10 @@ import 'package:new_admin/features/products/form/description_shipping_policies_s
 import 'package:new_admin/features/products/form/image_compression_service.dart';
 import 'package:new_admin/features/products/form/photo_studio_step.dart';
 import 'package:new_admin/features/products/form/product_form_state.dart';
+import 'package:new_admin/features/products/form/product_meta_helpers.dart';
+import 'package:new_admin/features/products/form/sections/basic_details_section.dart';
+import 'package:new_admin/features/products/form/sections/media_slots_section.dart';
+import 'package:new_admin/features/products/form/sections/shipping_dimensions_section.dart';
 import 'package:new_admin/features/products/form/single_product_size_section.dart';
 import 'package:new_admin/features/products/form/widgets/owner_profit_desk.dart';
 import 'package:new_admin/features/products/form/widgets/rich_text_toolbar.dart';
@@ -71,20 +75,70 @@ void main() {
       expect(payload['pricingMode'], 'variant_price');
       expect(payload['price'], 999.0);
       expect(payload['stock'], 35);
+      expect(payload['lowStockThreshold'], 5);
       expect((payload['variants'] as List).length, 2);
       expect((payload['filters'] as Map)['fabric'], 'Pure Cotton');
+
+      final simple = ProductFormState(
+        name: 'Pure Silk Pocket Square',
+        categoryId: 5,
+        mrp: '799',
+        price: '499',
+        stock: '12',
+        lowStockAlert: '4',
+      );
+      final simplePayload = ProductFormState.buildApiPayload(root: simple, linkedVariants: [simple]);
+      expect(simplePayload['isVariableProduct'], false);
+      expect(simplePayload['lowStockThreshold'], 4);
+      expect(simplePayload['lowStockAlert'], 4);
     });
 
-    test('validates required product fields', () {
+    test('validates required product fields, MRP vs Price, size rows & duplicate SKUs', () {
       final form = ProductFormState();
       final errs = form.validate(linked: [form]);
       expect(errs.length, 4);
+      expect(ProductFormState.firstErrorSectionIndex(errs), 0);
 
       form.name = 'Test Shirt';
       form.categoryId = 3;
       form.media = [const MediaItem(id: '1', url: 'https://example.com/front.jpg', isMain: true)];
+      form.mrp = '500';
       form.price = '799';
+      final mrpErrs = form.validate(linked: [form]);
+      expect(mrpErrs, isNotEmpty);
+      expect(ProductFormState.firstErrorSectionIndex(mrpErrs), 1);
+
+      form.mrp = '999';
+      form.singleProductSizes = [
+        SingleProductSizeRow(size: 'M', sku: 'SKU-1', price: '799', mrp: '999', stock: '5'),
+        SingleProductSizeRow(size: 'L', sku: 'SKU-1', price: '', mrp: '999', stock: '5'),
+      ];
+      final sizeErrs = form.validate(linked: [form]);
+      expect(sizeErrs.any((e) => e.contains('size(s): L')), true);
+      expect(sizeErrs.any((e) => e.contains('Duplicate SKU')), true);
+
+      form.singleProductSizes[1].sku = 'SKU-2';
+      form.singleProductSizes[1].price = '799';
       expect(form.validate(linked: [form]), isEmpty);
+    });
+
+    test('computeCategoryMeasurementColumns prioritizes category-assigned measurement attributes', () {
+      final cols = computeCategoryMeasurementColumns(
+        categories: const [
+          {
+            'id': 10,
+            'name': 'Kurtas',
+            'attributeIds': [1, 2],
+          },
+        ],
+        attributes: const [
+          {'id': 1, 'name': 'Fabric', 'slug': 'fabric', 'isMeasurement': false},
+          {'id': 2, 'name': 'Kurta Length (in)', 'slug': 'kurta-length', 'isMeasurement': true},
+        ],
+        categoryId: 10,
+        preset: GarmentPresetType.kurta,
+      );
+      expect(cols, ['Kurta Length (in)']);
     });
   });
 
@@ -380,7 +434,90 @@ void main() {
     expect(find.text('Storefront Live Preview'), findsOneWidget);
     expect(find.text('Royal Indigo Kurta'), findsOneWidget);
     expect(find.text('50% OFF'), findsOneWidget);
-    expect(find.text('Free Delivery across India'), findsOneWidget);
+    expect(find.text('Free Delivery Eligible'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('PoliciesSection and ShippingSection keep Free Delivery badge synced and render Trust Bar Preview', (tester) async {
+    final form = ProductFormState();
+    expect(form.serviceBadges, ['Easy Exchange', 'Cash on Delivery', '100% Original Product']);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                ShippingSection(form: form, onChanged: () {}),
+                const SizedBox(height: 12),
+                PoliciesSection(form: form, onChanged: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('STOREFRONT TRUST BAR PREVIEW'), findsOneWidget);
+    await tester.tap(find.text('Free Delivery Eligible').first);
+    await tester.pumpAndSettle();
+    expect(form.isFreeDelivery, isTrue);
+    expect(form.serviceBadges.contains('Free Delivery'), isTrue);
+
+    await tester.enterText(find.widgetWithText(TextField, 'Add custom badge (e.g. Express 24h Dispatch, Handcrafted Jaipur)...'), 'Gift Wrapped');
+    await tester.tap(find.text('Add Badge'));
+    await tester.pumpAndSettle();
+    expect(form.serviceBadges.contains('Gift Wrapped'), isTrue);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('Basic, Media, Description & Shipping sections render New Arrival, Video URL, Tags & Package Type', (tester) async {
+    final form = ProductFormState(name: 'Linen Shirt', brand: 'Ma Baba Signature');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light(),
+        home: Scaffold(
+          body: SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                BasicDetailsSection(
+                  root: form,
+                  active: form,
+                  categoryBreadcrumb: 'Men > Shirts',
+                  brandNames: const ['Ma Baba Signature'],
+                  masterColours: const [],
+                  slugManuallyEdited: false,
+                  onSlugManualChanged: (_) {},
+                  onChangeCategory: () {},
+                  onAddBrand: () {},
+                  onColourOrBrandChanged: () {},
+                  onFieldChanged: () {},
+                ),
+                const SizedBox(height: 12),
+                MediaSlotsSection(
+                  active: form,
+                  onUploadToSlot: (_, __, ___) async {},
+                  onSetMain: (_) {},
+                  onRemove: (_) {},
+                ),
+                const SizedBox(height: 12),
+                ShippingSection(form: form, onChanged: () {}),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Show "NEW" Arrival Badge on Storefront'), findsOneWidget);
+    expect(find.text('Product Video URL (Optional)'), findsOneWidget);
+    expect(find.text('Package Type'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

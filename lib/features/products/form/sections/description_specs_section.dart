@@ -117,6 +117,7 @@ class _DescriptionAndSpecsSectionState extends State<DescriptionAndSpecsSection>
   final _highlightCtrl = TextEditingController();
   final _washCtrl = TextEditingController();
   final _packageCtrl = TextEditingController();
+  final _tagCtrl = TextEditingController();
   final _specKeyCtrl = TextEditingController();
   final _specValCtrl = TextEditingController();
 
@@ -145,6 +146,7 @@ class _DescriptionAndSpecsSectionState extends State<DescriptionAndSpecsSection>
     _highlightCtrl.dispose();
     _washCtrl.dispose();
     _packageCtrl.dispose();
+    _tagCtrl.dispose();
     _specKeyCtrl.dispose();
     _specValCtrl.dispose();
     super.dispose();
@@ -367,6 +369,17 @@ class _DescriptionAndSpecsSectionState extends State<DescriptionAndSpecsSection>
           controller: _packageCtrl,
           hintText: 'e.g. 1N Kurta, 1N Pyjama, 1N Brand Carry Bag',
           addButtonLabel: 'Add Item',
+          onChanged: _notify,
+        ),
+        const SizedBox(height: 18),
+
+        const _SubStepHeader(numLabel: '07', title: 'Product Search Tags'),
+        const SizedBox(height: 8),
+        _EditableStringList(
+          items: widget.form.tags,
+          controller: _tagCtrl,
+          hintText: 'e.g. festive, pure cotton, summer wear, ethnic...',
+          addButtonLabel: 'Add Tag',
           onChanged: _notify,
         ),
       ],

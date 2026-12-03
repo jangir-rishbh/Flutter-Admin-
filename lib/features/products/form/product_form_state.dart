@@ -14,6 +14,7 @@ class ProductFormState {
   String countryOfOrigin;
   String status; // draft, active, archived
   bool isVariableProduct;
+  bool isNew;
   String singleProductColour;
   List<SingleProductSizeRow> singleProductSizes;
 
@@ -79,6 +80,7 @@ class ProductFormState {
     this.countryOfOrigin = 'India',
     this.status = 'active',
     this.isVariableProduct = false,
+    this.isNew = true,
     this.singleProductColour = '',
     List<SingleProductSizeRow>? singleProductSizes,
     this.mrp = '',
@@ -129,7 +131,7 @@ class ProductFormState {
         washCare = washCare ?? [],
         packageContents = packageContents ?? [],
         media = media ?? [],
-        serviceBadges = serviceBadges ?? ['Cash on Delivery', '100% Original Product'],
+        serviceBadges = serviceBadges ?? ['Easy Exchange', 'Cash on Delivery', '100% Original Product'],
         tags = tags ?? [];
 
   ProductFormState copyWithColourVariant({String? newColour}) {
@@ -147,6 +149,7 @@ class ProductFormState {
       countryOfOrigin: countryOfOrigin,
       status: status,
       isVariableProduct: isVariableProduct,
+      isNew: isNew,
       singleProductColour: newColour ?? '',
       singleProductSizes: freshSizes,
       mrp: mrp,
@@ -202,6 +205,7 @@ class ProductFormState {
     final hasAnyPhoto = linked.any((item) => item.media.any((m) => m.url.isNotEmpty || m.bytes != null));
     if (!hasAnyPhoto) errors.add('At least 1 product photo is required');
 
+    final seenSkus = <String>{};
     for (int idx = 0; idx < linked.length; idx++) {
       final item = linked[idx];
       final label = linked.length > 1
@@ -209,16 +213,70 @@ class ProductFormState {
           : '';
       final prefix = label.isNotEmpty ? '[$label] ' : '';
 
+      if (item.media.any((m) => m.error != null && m.error!.isNotEmpty)) {
+        errors.add('${prefix}One or more photos failed to upload — tap Retry or replace');
+      }
+
       if (item.singleProductSizes.isNotEmpty) {
-        final hasValidPrice = item.singleProductSizes.any((s) => (double.tryParse(s.price.trim()) ?? 0) > 0);
-        if (!hasValidPrice) errors.add('${prefix}Enter a selling price for selected sizes');
+        final missingPriceSizes = item.singleProductSizes
+            .where((s) => (double.tryParse(s.price.trim()) ?? 0) <= 0)
+            .map((s) => s.size)
+            .toList();
+        if (missingPriceSizes.length == item.singleProductSizes.length) {
+          errors.add('${prefix}Enter a selling price for selected sizes');
+        } else if (missingPriceSizes.isNotEmpty) {
+          errors.add('${prefix}Enter selling price > ₹0 for size(s): ${missingPriceSizes.join(', ')}');
+        }
+
+        for (final s in item.singleProductSizes) {
+          final sp = double.tryParse(s.price.trim()) ?? 0;
+          final sm = double.tryParse(s.mrp.trim()) ?? 0;
+          final st = int.tryParse(s.stock.trim()) ?? 0;
+          if (sm > 0 && sp > sm) {
+            errors.add('${prefix}Size ${s.size}: Selling Price (₹${sp.round()}) cannot exceed MRP (₹${sm.round()})');
+          }
+          if (st < 0) {
+            errors.add('${prefix}Size ${s.size}: Stock cannot be negative');
+          }
+          final cleanSku = s.sku.trim().toUpperCase();
+          if (cleanSku.isNotEmpty && !seenSkus.add(cleanSku)) {
+            errors.add('${prefix}Duplicate SKU detected: ${s.sku.trim()}');
+          }
+        }
       } else {
-        if ((double.tryParse(item.price.trim()) ?? 0) <= 0) {
+        final sp = double.tryParse(item.price.trim()) ?? 0;
+        final sm = double.tryParse(item.mrp.trim()) ?? 0;
+        final st = int.tryParse(item.stock.trim()) ?? 0;
+        if (sp <= 0) {
           errors.add('${prefix}Selling Price (₹) must be greater than 0');
+        }
+        if (sm > 0 && sp > sm) {
+          errors.add('${prefix}Selling Price cannot exceed MRP');
+        }
+        if (st < 0) {
+          errors.add('${prefix}Stock quantity cannot be negative');
+        }
+        final cleanSku = item.sku.trim().toUpperCase();
+        if (cleanSku.isNotEmpty && !seenSkus.add(cleanSku)) {
+          errors.add('${prefix}Duplicate SKU detected: ${item.sku.trim()}');
         }
       }
     }
     return errors;
+  }
+
+  static int firstErrorSectionIndex(List<String> errors) {
+    if (errors.isEmpty) return 0;
+    final first = errors.first.toLowerCase();
+    if (first.contains('photo') || first.contains('upload')) return 2;
+    if (first.contains('price') ||
+        first.contains('mrp') ||
+        first.contains('stock') ||
+        first.contains('sku') ||
+        first.contains('size')) {
+      return 1;
+    }
+    return 0;
   }
 
   static List<ProductFormState> listFromProductJson(Map<String, dynamic> p) =>

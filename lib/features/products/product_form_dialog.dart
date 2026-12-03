@@ -34,6 +34,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   bool _loading = true;
   bool _saving = false;
   bool _slugManuallyEdited = false;
+  String? _submitError;
 
   List<ProductFormState> _linkedProducts = [ProductFormState()];
   int _activeIndex = 0;
@@ -50,6 +51,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
   List<String> _cachedBrandNames = ['Ma Baba Signature'];
   List<Map<String, dynamic>> _cachedMasterColours = [];
   List<String> _cachedAvailableSizes = [];
+  List<String> _cachedMeasurementColumns = [];
 
   final ValueNotifier<List<String>> _validationNotifier = ValueNotifier<List<String>>([]);
   final ScrollController _scrollCtrl = ScrollController();
@@ -176,6 +178,12 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     _cachedAvailableSizes = computeAvailableSizes(
       categories: widget.categories,
       variables: _variables,
+      categoryId: _root.categoryId,
+      preset: _cachedPreset,
+    );
+    _cachedMeasurementColumns = computeCategoryMeasurementColumns(
+      categories: widget.categories,
+      attributes: _attributes,
       categoryId: _root.categoryId,
       preset: _cachedPreset,
     );
@@ -326,6 +334,20 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     _scheduleDraftSave();
   }
 
+  void _moveMedia(int fromIndex, int toIndex) {
+    setState(() {
+      final list = _active.media;
+      if (fromIndex < 0 || fromIndex >= list.length || toIndex < 0 || toIndex >= list.length) return;
+      final item = list[fromIndex];
+      list[fromIndex] = list[toIndex];
+      list[toIndex] = item;
+      for (int i = 0; i < list.length; i++) {
+        list[i] = list[i].copyWith(isMain: i == 0);
+      }
+    });
+    _scheduleDraftSave();
+  }
+
   void _addColourVariant() {
     syncRootFieldsToLinkedVariants(_linkedProducts);
     final clone = _root.copyWithColourVariant(newColour: '');
@@ -398,15 +420,21 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     if (!asDraft) {
       final errors = _root.validate(linked: _linkedProducts);
       if (errors.isNotEmpty) {
+        _jumpToSection(ProductFormState.firstErrorSectionIndex(errors));
         showProductValidationSheet(context, errors);
         return;
       }
     } else if (_root.name.trim().isEmpty || _root.categoryId == null) {
+      _jumpToSection(0);
+      setState(() => _submitError = 'Enter a Product Name & Category before saving draft.');
       showAppToast(context, 'Enter a Product Name & Category before saving draft.', isError: true);
       return;
     }
 
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _submitError = null;
+    });
     try {
       final pendingJobs = <({ProductFormState variant, int index, MediaItem item})>[];
       for (final variant in _linkedProducts) {
@@ -506,6 +534,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
       }
     } catch (e) {
       if (mounted) {
+        setState(() => _submitError = 'Save failed: $e');
         showAppToast(context, 'Save failed: $e', isError: true);
       }
     } finally {
@@ -562,8 +591,11 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                     brandNames: _cachedBrandNames,
                     masterColours: _cachedMasterColours,
                     availableSizes: _cachedAvailableSizes,
+                    measurementColumns: _cachedMeasurementColumns,
                     masterAttributes: _attributes,
                     slugManuallyEdited: _slugManuallyEdited,
+                    submitError: _submitError,
+                    onDismissSubmitError: () => setState(() => _submitError = null),
                     validationNotifier: _validationNotifier,
                     scrollController: _scrollCtrl,
                     sectionKeys: _sectionKeys,
@@ -592,6 +624,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
                     onUploadToSlot: _uploadToSlot,
                     onSetMainMedia: _setMainMedia,
                     onRemoveMedia: _removeMedia,
+                    onMoveMedia: _moveMedia,
                   ),
               ],
             ),

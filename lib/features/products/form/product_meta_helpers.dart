@@ -72,6 +72,41 @@ List<String> computeAvailableSizes({
   return defaultSizesForPreset(preset);
 }
 
+List<String> computeCategoryMeasurementColumns({
+  required List<Map<String, dynamic>> categories,
+  required List<Map<String, dynamic>> attributes,
+  required int? categoryId,
+  required GarmentPresetType preset,
+}) {
+  final defaults = measurementColumnsForPreset(preset);
+  if (categoryId == null || categories.isEmpty || attributes.isEmpty) {
+    return defaults;
+  }
+  final cat = categories.where((c) => (c['id'] as num?)?.toInt() == categoryId).firstOrNull;
+  final attrIds = ((cat?['attributeIds'] as List?) ?? [])
+      .map((e) => (e as num?)?.toInt())
+      .whereType<int>()
+      .toSet();
+  if (attrIds.isEmpty) return defaults;
+
+  final customCols = <String>[];
+  for (final a in attributes) {
+    final aid = (a['id'] as num?)?.toInt();
+    if (aid == null || !attrIds.contains(aid)) continue;
+    final name = (a['name'] ?? '').toString().trim();
+    if (name.isEmpty) continue;
+    final key = '${a['slug'] ?? ''} $name'.toLowerCase();
+    final isMeas = a['isMeasurement'] == true ||
+        a['is_measurement'] == true ||
+        RegExp(r'(chest|shoulder|length|waist|inseam|outseam|sleeve|hip|thigh|foot|age|width|height|bust|collar|measure)')
+            .hasMatch(key);
+    if (isMeas && !customCols.contains(name)) {
+      customCols.add(name);
+    }
+  }
+  return customCols.isNotEmpty ? customCols : defaults;
+}
+
 String buildCategoryBreadcrumb(List<Map<String, dynamic>> categories, int? categoryId) {
   if (categoryId == null) return '';
   final map = <int, Map<String, dynamic>>{};
@@ -102,12 +137,14 @@ void syncRootFieldsToLinkedVariants(List<ProductFormState> linkedProducts) {
     item.brand = r.brand;
     item.countryOfOrigin = r.countryOfOrigin;
     item.status = r.status;
+    item.isNew = r.isNew;
     item.shortDescription = r.shortDescription;
     item.highlights = List<String>.from(r.highlights);
     item.fullDescription = r.fullDescription;
     item.specifications = r.specifications.map((e) => SpecPair(key: e.key, value: e.value)).toList();
     item.washCare = List<String>.from(r.washCare);
     item.packageContents = List<String>.from(r.packageContents);
+    item.productVideoUrl = r.productVideoUrl;
     item.shippingClass = r.shippingClass;
     item.weight = r.weight;
     item.length = r.length;
@@ -119,6 +156,7 @@ void syncRootFieldsToLinkedVariants(List<ProductFormState> linkedProducts) {
     item.warrantyPeriod = r.warrantyPeriod;
     item.returnPolicy = r.returnPolicy;
     item.serviceBadges = List<String>.from(r.serviceBadges);
+    item.tags = List<String>.from(r.tags);
     item.fabric = r.fabric;
     item.fit = r.fit;
     item.pattern = r.pattern;
@@ -128,5 +166,9 @@ void syncRootFieldsToLinkedVariants(List<ProductFormState> linkedProducts) {
     item.season = r.season;
     item.soleMaterial = r.soleMaterial;
     item.material = r.material;
+    item.cardSlots = r.cardSlots;
+    item.compartments = r.compartments;
+    item.closureType = r.closureType;
+    item.coinPocket = r.coinPocket;
   }
 }

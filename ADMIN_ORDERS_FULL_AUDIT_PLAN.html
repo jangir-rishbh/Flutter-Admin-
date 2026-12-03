@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ma Baba Admin Panel — Orders Section Full Audit &amp; Fix Plan</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #162033;
+      --border: #26334d;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --crit: #ef4444;
+      --purple: #a855f7;
+      --info: #818cf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 20px 64px;
+    }
+    .container { max-width: 1180px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #172554, #0f172a 65%, #1e1b4b);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 28px;
+      margin-bottom: 24px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 24px; color: #fff; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 14px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .stat {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat .num { font-size: 22px; font-weight: 800; color: #fff; }
+    .stat .lbl { font-size: 12px; color: var(--muted); }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+    }
+    .section h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .crit { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .info { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .purple { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.45); }
+    .issue-grid { display: grid; gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 17px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .card-title { font-weight: 700; font-size: 14.5px; color: #f8fafc; }
+    .path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      color: #93c5fd;
+      background: rgba(30, 58, 138, 0.25);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .card p { margin: 6px 0; font-size: 13.5px; color: #cbd5e1; }
+    .fix {
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(34, 197, 94, 0.08);
+      border-left: 3px solid var(--ok);
+      font-size: 13px;
+      color: #dcfce7;
+    }
+    pre {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      overflow-x: auto;
+      font-size: 12px;
+      color: #e2e8f0;
+      margin: 8px 0 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #1a263e; color: #fff; font-weight: 700; }
+    tr:nth-child(even) td { background: rgba(255, 255, 255, 0.015); }
+    ul { margin: 6px 0 0 18px; padding: 0; font-size: 13.5px; color: #cbd5e1; }
+    li { margin-bottom: 5px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <h1>Admin Panel Orders Section — Complete Audit &amp; Fix Plan</h1>
+      <p>Deep code + live DB verification across Flutter Admin (<code>e:\new-admin</code>), Django Admin Order APIs (<code>e:\django-backend\routes\admin\orders</code> &amp; <code>dashboard.py</code>), and Customer Exposure Boundaries (<code>e:\django-backend\routes\orders</code> &amp; <code>e:\frontend</code>).</p>
+      <div class="stats">
+        <div class="stat"><div class="num" style="color:#fca5a5;">5</div><div class="lbl">Customer Privacy / Internal Data Leaks</div></div>
+        <div class="stat"><div class="num" style="color:#fcd34d;">7</div><div class="lbl">Wrong Logic &amp; Calculation Bugs</div></div>
+        <div class="stat"><div class="num" style="color:#f87171;">5</div><div class="lbl">Wrong Error States &amp; Missing Validations</div></div>
+        <div class="stat"><div class="num" style="color:#7dd3fc;">9</div><div class="lbl">Admin UI / UX &amp; Invoice Enhancements</div></div>
+      </div>
+    </div>
+
+    <!-- LIVE EVIDENCE -->
+    <div class="section">
+      <h2><span class="pill purple">Live DB Evidence</span> Observed Live Issues on Real Orders</h2>
+      <p style="font-size:13.5px;color:#cbd5e1;margin-top:0;">Inspected live orders <code>1796276178321661</code> and <code>1796276983237120</code> through both <code>to_admin_order_detail()</code> and <code>serialize_customer_order()</code>:</p>
+      <pre>{
+  "orderId": "1796276178321661",
+  "orderStatus": "Refunded",
+  "paymentStatus": "Refunded",
+  "totalAmount": 1299.0,
+  "admin_products_selectedColor": "Default",         // ❌ Admin still shows "Color: Default" (ProductFilter fallback missing in admin serializer!)
+  "customer_shipment_payload": {
+    "carrier": "Delhivery",
+    "trackingNumber": "25859693654",
+    "dispatchNote": "Track huaa"                     // ❌ INTERNAL admin dispatchNote is being sent raw in customer API response!
+  },
+  "customer_timeline_payload": [
+    { "status": "Refunded", "message": "Refund processed: ₹1299 (Return / Cancellation Refund)", "actor": "admin" }
+    // ❌ Internal actor="admin", internal refund reason, and on cancelled orders "Restocked: Stock restored to inventory (admin)" are exposed to customer!
+  ]
+}</pre>
+    </div>
+
+    <!-- 1. CUSTOMER PRIVACY & DATA EXPOSURE -->
+    <div class="section">
+      <h2><span class="pill crit">1. Privacy &amp; Boundary Leak</span> Jo Customer ko Nahi Dikhna Chahiye</h2>
+      <div class="issue-grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">A1. Internal <code>shipment.dispatchNote</code> &amp; <code>shipment.is_restocked</code> Leaking to Customers</span>
+            <span class="path">django-backend/routes/orders/views.py:535,623</span>
+          </div>
+          <p>Both <code>MyOrdersListView</code> and <code>serialize_customer_order()</code> dump raw <code>order.shipment</code> directly into customer JSON responses. On live order <code>1796276178321661</code>, customer API returned <code>"dispatchNote": "Track huaa"</code>. When an order is cancelled, <code>restock_order()</code> also writes internal flag <code>shipment["is_restocked"] = True</code> (`order_helpers.py:160`), leaking internal warehouse flags to customers.</p>
+          <div class="fix"><strong>Fix:</strong> Add <code>sanitize_customer_shipment(shipment)</code> in <code>routes/orders/views.py</code> returning ONLY <code>carrier</code>, <code>trackingNumber</code>, <code>trackingUrl</code>, <code>estimatedDelivery</code>, <code>updatedAt</code> — stripping <code>dispatchNote</code> and <code>is_restocked</code>.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">A2. Internal <code>Restocked</code> Event, Raw Admin Notes &amp; <code>actor: "admin"</code> Exposed in Customer Timeline</span>
+            <span class="path">order_helpers.py:163 · admin/orders/views.py:324,517 · orders/views.py:534,622</span>
+          </div>
+          <p><code>restock_order()</code> appends <code>{"status": "Restocked", "message": "Stock restored to inventory (admin)", "actor": "admin"}</code> to customer-visible <code>order.timeline</code>! Additionally, <code>AdminOrderStatusView.patch</code> appends raw admin cancellation notes directly (`f"Status changed to Cancelled: {note}"`), and <code>AdminOrderRefundView.post</code> appends raw internal refund reason (`f"Refund processed: ₹1299 ({reason})"`).</p>
+          <div class="fix"><strong>Fix:</strong>
+            <ul>
+              <li>Add <code>isInternal: True</code> on <code>Restocked</code> events and filter out <code>isInternal</code> / <code>status == "Restocked"</code> entries in <code>sanitize_customer_timeline(timeline)</code> inside <code>routes/orders/views.py</code>, while stripping internal <code>actor</code> tags from customer responses.</li>
+              <li>In Admin Panel Cancel &amp; Refund dialogs (`order_detail_screen.dart`), add an explicit toggle <strong>"Customer-visible reason (leave unchecked for internal note only)"</strong>: internal notes go into <code>order.notes</code> (Private Admin Audit), while customer timeline receives a clean neutral message unless shared.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">A3. Customer Endpoints Still Accept Unauthenticated <code>?userId=</code> / Body <code>userId</code></span>
+            <span class="path">django-backend/routes/orders/views.py:407,631,641,679</span>
+          </div>
+          <p><code>MyOrdersListView</code>, <code>OrderDetailView</code>, <code>OrderCancelView</code>, and <code>OrderReturnView</code> use <code>AllowAny</code> and trust raw <code>?userId=</code> or body <code>userId</code> when <code>request.user</code> is absent! Any unauthenticated caller passing <code>?userId=16</code> can read another customer's orders, phone number, and home address, or trigger cancel/return!</p>
+          <div class="fix"><strong>Fix:</strong> Enforce <code>IsAuthenticatedCustom</code> on <code>MyOrdersListView</code>, <code>OrderDetailView</code>, <code>OrderCancelView</code>, and <code>OrderReturnView</code> (all Storefront calls already send Bearer JWT via <code>@/lib/api</code>). Verify <code>AdminOrder*</code> endpoints stay locked to <code>IsAdminUserStrict</code>.</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. WRONG LOGIC -->
+    <div class="section">
+      <h2><span class="pill warn">2. Wrong Logic Bugs</span> Calculations, State Transitions &amp; Mismatches</h2>
+      <div class="issue-grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">B1. Orders KPI Revenue Includes Cancelled &amp; Fully Refunded Orders (Dashboard vs Orders Mismatch)</span>
+            <span class="path">admin/orders/views.py:245-254 · admin/dashboard.py:36</span>
+          </div>
+          <p><code>AdminOrderListView</code> computes <code>total_rev=Sum("total_amount")</code> across <strong>every order including Cancelled and Refunded</strong> (so live order `1796276178321661` which was ₹1,299 Refunded is STILL counted in Orders KPI `"Order Value"`!). Meanwhile, <code>Dashboard</code> filters <code>LOWER(payment_status) = 'paid'</code> (causing Dashboard Revenue and Orders KPI Revenue to show completely different numbers!), AND Dashboard also ignores partial refunds.</p>
+          <div class="fix"><strong>Fix:</strong> Compute active net revenue cleanly in <code>AdminOrderListView</code>: exclude <code>Cancelled</code> &amp; <code>Refunded</code> orders for Net Revenue / Paid Revenue KPI, subtract <code>total_refunded</code> for partial refunds, and add dedicated summary counts for quick chips (`pendingAction`, `inTransit`, `delivered`, `returnsCancelled`). Align `dashboard.py` to subtract refunded amounts consistently.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">B2. Admin Order Detail &amp; Invoice Still Show <code>Color: Default</code> + 3x N+1 Queries</span>
+            <span class="path">admin/orders/views.py:32-56 · order_detail_screen.dart:564 · order_invoice_modal.dart:106,325</span>
+          </div>
+          <p>Unlike Storefront `serialize_customer_order`, `to_admin_order_detail()` never falls back to `ProductFilter.color_family` when `VariantValuePivot` is empty — so live orders `1796276983237120` and `1796276178321661` both display <code>Color: Default</code> in Admin Panel &amp; Admin Tax Invoice! It also queries `VariantImage`, `VariantSize`, and `VariantValuePivot` individually per item inside a `for` loop.</p>
+          <div class="fix"><strong>Fix:</strong> Reuse `_preload_order_item_lookups(items)` (or extract shared item lookup + `ProductFilter.color_family` fallback) inside <code>to_admin_order_detail()</code>, and hide <code>Color: Default</code> in `order_detail_screen.dart` &amp; `order_invoice_modal.dart`.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">B3. <code>"Mark Paid (COD)"</code> Shown on Razorpay, Cancelled &amp; Refunded Orders</span>
+            <span class="path">order_detail_screen.dart:501-505 · admin/orders/views.py:452-471</span>
+          </div>
+          <p>UI condition is simply <code>if (payStatus.toLowerCase() == 'pending')</code> — it does NOT check `paymentMethod == 'COD'` or exclude `Cancelled` / `Refunded` orders! Backend `AdminOrderCodView` also has zero validation: clicking it on a Cancelled or Razorpay order marks it `Paid` and appends `"COD Paid"` to customer timeline.</p>
+          <div class="fix"><strong>Fix:</strong> In UI show <code>Mark Paid (COD)</code> ONLY when <code>paymentMethod == COD</code> AND <code>payStatus == Pending</code> AND order is NOT <code>Cancelled</code>/<code>Refunded</code>. In `AdminOrderCodView`, reject `Cancelled`/`Refunded`/already-Paid/non-COD orders with <code>400 Bad Request</code> + clear message (plus provide a confirmation dialog before marking COD paid).</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">B4. Refund Allowed on Unpaid COD Orders &amp; Missing Return Restock Option</span>
+            <span class="path">admin/orders/views.py:473-520 · order_detail_screen.dart:183-260,435</span>
+          </div>
+          <p>1) `AdminOrderRefundView` never verifies `payment_status in ("Paid", "Partially Refunded")` — an unpaid COD order can be marked `Refunded` via API.<br/>
+          2) When a customer requests a return (`Return Requested`) and Admin approves a full refund, `restock_order()` is NEVER called so returned garments stay out of stock.<br/>
+          3) Top bar on `Return Requested` shows a green button literally labeled <strong>"Mark Delivered"</strong> (`order_detail_screen.dart:435`), instead of <strong>"Reject Return (Keep Delivered)"</strong>!</p>
+          <div class="fix"><strong>Fix:</strong> Reject refunds on unpaid (`Pending` / `Failed`) orders in backend, rename `"Mark Delivered"` on `Return Requested` to `"Reject Return"` with reason prompt, and add an optional <strong>"Restock returned items back to inventory"</strong> checkbox in `_openRefundDialog` wired to `restockItems: bool` in `AdminOrderRefundView`.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">B5. Admin Stepper Breaks on <code>"Pending"</code> Status &amp; Hides Steps on Terminal Orders</span>
+            <span class="path">order_detail_screen.dart:29-35,632-704</span>
+          </div>
+          <p><code>_milestoneSteps = ['Placed', 'Confirmed', 'Shipped', 'Out for Delivery', 'Delivered']</code>. If an order is <code>Pending</code>, <code>currIdx</code> becomes <code>-1</code> so zero steps highlight! And for `Cancelled`, `Refunded`, or `Return Requested`, the entire milestone progress bar disappears and renders in red danger styling even for `Refunded` / `Return Requested`.</p>
+          <div class="fix"><strong>Fix:</strong> Map `Pending -> Placed` in `_milestoneSteps` matching Storefront `OrderTrackingStepper`, reconstruct prior completed milestones from `order.timeline` on terminal statuses, and color `Cancelled` (Red), `Refunded` (Purple), `Return Requested` (Amber).</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">B6. Same-Status Duplicate Timeline Spam &amp; Delivery Confirmation Guard</span>
+            <span class="path">order_helpers.py:60-65 · admin/orders/views.py:316-327</span>
+          </div>
+          <p><code>can_transition("Confirmed", "Confirmed")</code> returns <code>True</code>, so double-clicking or retrying appends duplicate `"Order status changed to Confirmed"` timeline entries. Also marking `Shipped` without AWB gives no confirmation warning, and marking `Delivered` on an unpaid COD order does not remind Admin to collect COD payment.</p>
+          <div class="fix"><strong>Fix:</strong> If `norm_from == norm_to` in `AdminOrderStatusView.patch`, return <code>200 OK</code> idempotently without appending a duplicate timeline entry (unless an explicit non-empty new note was provided). Add clean confirmation prompt in Admin UI when shipping without AWB or delivering unpaid COD.</div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">B7. Shipping Label Says <code>"Total Payable"</code> Even on Already-Paid Prepaid Orders</span>
+            <span class="path">order_invoice_modal.dart:91,276</span>
+          </div>
+          <p>Thermal Shipping Label prints <code>Total Payable: ₹1,299</code> (`line 276`) regardless of whether payment was Razorpay Paid or COD Pending — courier boys may mistakenly ask prepaid customers to pay cash on delivery!</p>
+          <div class="fix"><strong>Fix:</strong> When payment is Paid / Razorpay, print badge <strong><code>PREPAID — DO NOT COLLECT CASH</code></strong> (`Declared Value: ₹...`); when COD Pending, print <strong><code>COD — COLLECT ₹...</code></strong>. Also render <code>Refunded: -₹...</code> on Tax Invoice when refunded, and unify brand email (`support@mababaclothing.com`).</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. WRONG ERRORS & VALIDATIONS -->
+    <div class="section">
+      <h2><span class="pill crit">3. Wrong Errors &amp; Validation Gaps</span> Misleading Messages &amp; Broken Inputs</h2>
+      <table>
+        <thead>
+          <tr><th>Screen / Endpoint</th><th>Current Wrong Behavior</th><th>Root Cause</th><th>Planned Fix</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Orders List</strong><br/><span class="path">orders_screen.dart:71,226</span></td>
+            <td>API/500 failure briefly shows toast then displays <strong>"No orders match your filter."</strong></td>
+            <td><code>_load()</code> never stores <code>_errorMessage</code> state; empty table check only tests <code>_orders.isEmpty</code>.</td>
+            <td>Add <code>String? _loadError</code> state; show dedicated Error Card with error details &amp; <strong>Retry</strong> button when failed.</td>
+          </tr>
+          <tr>
+            <td><strong>Order Detail</strong><br/><span class="path">order_detail_screen.dart:106,377</span></td>
+            <td>Network timeout / 500 error displays <strong>"Order not found"</strong> even for valid orders!</td>
+            <td><code>_order == null</code> blindly renders <code>Text('Order not found')</code> without tracking HTTP error vs 404.</td>
+            <td>Track <code>_loadError</code>; show distinct 404 empty view vs Network/Server Error banner with <strong>Retry Load</strong> + <strong>Back to Orders</strong>.</td>
+          </tr>
+          <tr>
+            <td><strong>Status Badge Colors</strong><br/><span class="path">status_badge.dart:17-34</span></td>
+            <td><code>Out for Delivery</code>, <code>Return Requested</code>, <code>Partially Refunded</code> look grey; <code>Refunded</code> is Danger Red; Shipment card hardcodes <code>Shipped</code> badge on Delivered orders!</td>
+            <td>Statuses missing in <code>StatusBadge</code>; `order_detail_screen.dart:846` renders `StatusBadge(status: 'Shipped')` whenever `hasTracking` is true.</td>
+            <td>Add indigo/blue for <code>Out for Delivery</code>, amber for <code>Return Requested</code>, purple for <code>Refunded</code>/<code>Partially Refunded</code>; display actual delivery/shipment state on Shipment Card header.</td>
+          </tr>
+          <tr>
+            <td><strong>Tracking URL Input</strong><br/><span class="path">order_detail_screen.dart:288 · admin/orders/views.py:406</span></td>
+            <td>Saving <code>abc</code> as Tracking URL succeeds and creates a broken link on Storefront Track Page.</td>
+            <td>No <code>http://</code> or <code>https://</code> validation in Flutter or Django `AdminOrderShipmentView`.</td>
+            <td>Validate URL scheme (auto-prepend `https://` or return 400 error if invalid) in both UI and Django.</td>
+          </tr>
+          <tr>
+            <td><strong>Empty / Invalid Status PATCH</strong><br/><span class="path">admin/orders/views.py:316</span></td>
+            <td>Missing `orderStatus` returns <code>"Cannot transition from Placed to None"</code>.</td>
+            <td>No explicit empty/unknown status guard before `can_transition()`.</td>
+            <td>Check `not new_status` first and validate against known `ORDER_STATUSES` with clear 400 error message.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- 4. UI / UX IMPROVEMENTS -->
+    <div class="section">
+      <h2><span class="pill info">4. Admin Panel UI / UX Upgrades</span> Productivity &amp; Clarity Improvements</h2>
+      <div class="issue-grid">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">D1. Orders List (`orders_screen.dart`) Speed &amp; Filtering</span>
+            <span class="path">new-admin/lib/features/orders/orders_screen.dart · admin/orders/views.py</span>
+          </div>
+          <ul>
+            <li><strong>1-Click Quick Status Filter Chips</strong> above table (<code>All</code>, <code>Pending / Placed</code>, <code>Confirmed</code>, <code>Shipped</code>, <code>Out for Delivery</code>, <code>Delivered</code>, <code>Return Requested</code>, <code>Cancelled</code>, <code>Refunded</code>) with live counts from backend <code>summary</code>.</li>
+            <li><strong>Live Clear Search (`×`) + Search by AWB / Address Name / Product Title</strong> (currently only searches Order ID, User Name/Email/Phone, not Courier AWB or Address Recipient!).</li>
+            <li><strong>Tracking / AWB Column in Table</strong> (already returned by `AdminOrderListView` as `trackingNumber` &amp; `carrier` — UI currently ignores it!).</li>
+            <li><strong>Date Range Presets (`Today`, `Last 7 Days`, `Last 30 Days`, `All`)</strong> + <strong>Full Filtered CSV Export</strong> (current `"Export CSV"` silently exports only 20 rows of the current page!).</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">D2. Order Detail (`order_detail_screen.dart`) Fulfillment &amp; Audit Polish</span>
+            <span class="path">new-admin/lib/features/orders/order_detail_screen.dart</span>
+          </div>
+          <ul>
+            <li><strong>Timestamps (`hh:mm AM/PM`) on Audit Timeline:</strong> Show date AND time (`03 Dec 2026, 11:15 AM`) on every timeline event instead of date-only!</li>
+            <li><strong>Explicit Privacy Labels:</strong> Label Timeline section as <em>"Customer-Visible Milestones"</em> vs <em>"Internal Admin Only"</em> badge on Internal Notes &amp; Private Audit Events.</li>
+            <li><strong>One-Click Copy Actions:</strong> Add copy buttons for Order ID, Customer Phone, Email, Full Shipping Address, and Courier AWB Number.</li>
+            <li><strong>Shipment Card Date Picker + Test Link:</strong> Add Material `showDatePicker` button on Estimated Delivery (`YYYY-MM-DD` / clean formatted date) and an <code>Open Tracking Link ↗</code> button next to the URL field.</li>
+            <li><strong>Financial GST Breakdown in Items Card:</strong> Show <code>Taxable Value (Excl. 5% GST)</code> and <code>CGST + SGST (5% Incl.)</code> matching the Tax Invoice, plus display Razorpay Payment ID / Order ID cleanly on the Customer &amp; Payment Card (currently Razorpay IDs are returned by API but NEVER displayed in Admin UI!).</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- 5. IMPLEMENTATION ROADMAP -->
+    <div class="section">
+      <h2><span class="pill ok">5. Execution Plan</span> Step-by-Step Implementation Order</h2>
+      <table>
+        <thead>
+          <tr><th>Phase</th><th>Files</th><th>Scope</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Phase 1</strong><br/>Backend Privacy, Logic &amp; API Enrichment</td>
+            <td><code>routes/orders/views.py</code><br/><code>routes/orders/order_helpers.py</code><br/><code>routes/admin/orders/views.py</code><br/><code>routes/admin/dashboard.py</code></td>
+            <td>Sanitize customer `shipment` &amp; `timeline` (hide `dispatchNote`, `is_restocked`, `Restocked`, internal `actor`, unshared admin notes); enforce JWT auth on customer order endpoints; add `ProductFilter.color_family` fallback + bulk lookups + net revenue KPIs + return restock option + COD/Refund/Tracking URL validation + AWB/date filtering in `AdminOrderListView`.</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 2</strong><br/>Admin Shared Widgets &amp; Invoice/Label</td>
+            <td><code>shared/widgets/status_badge.dart</code><br/><code>features/orders/widgets/order_invoice_modal.dart</code></td>
+            <td>Fix `StatusBadge` colors (`Out for Delivery`, `Return Requested`, `Refunded`, `Partially Refunded`); hide `Color: Default`; fix Shipping Label `PREPAID` vs `COD COLLECT`; show refunds &amp; 5% GST split on Admin Invoice.</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 3</strong><br/>Admin Orders List &amp; Order Detail UI/UX</td>
+            <td><code>features/orders/orders_screen.dart</code><br/><code>features/orders/order_detail_screen.dart</code></td>
+            <td>Fix misleading empty/404 errors on load failure; add Status Chips, Date filters, AWB column, Clear search, Full CSV export; unify stepper on `OrderDetailScreen`; add timeline timestamps, Copy buttons, Razorpay IDs display, Shipment Date Picker + Test URL, COD/Return/Restock/Privacy controls.</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 4</strong><br/>Full Verification</td>
+            <td>Django E2E + Flutter Test &amp; Web Release Build</td>
+            <td>Run `py_compile`, rolled-back Django E2E test verifying zero leakage (`dispatchNote`/`is_restocked`/`Restocked` absent from customer API) + accurate revenue &amp; refund/COD/shipment guards; run `flutter analyze`, `flutter test`, and `flutter build web --release`.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

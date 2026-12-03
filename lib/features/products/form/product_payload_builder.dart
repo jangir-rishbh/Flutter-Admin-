@@ -46,7 +46,9 @@ Map<String, dynamic> buildProductApiPayload({
     'countryOfOrigin': root.countryOfOrigin.trim().isEmpty ? 'India' : root.countryOfOrigin.trim(),
     'status': finalStatus,
     'isActive': finalStatus == 'active',
+    'isNew': root.isNew,
     'sku': effectiveSku,
+    if (root.productVideoUrl.trim().isNotEmpty) 'videoUrl': root.productVideoUrl.trim(),
     'shortDescription': root.shortDescription.trim(),
     'fullDescription': root.fullDescription.trim(),
     'description': root.fullDescription.trim().isNotEmpty ? root.fullDescription.trim() : root.shortDescription.trim(),
@@ -76,6 +78,8 @@ Map<String, dynamic> buildProductApiPayload({
       'returnPolicy': root.returnPolicy,
       'serviceBadges': root.serviceBadges,
     },
+    'lowStockAlert': int.tryParse(root.lowStockAlert.trim()) ?? 5,
+    'lowStockThreshold': int.tryParse(root.lowStockAlert.trim()) ?? 5,
     'filters': {
       if (root.tags.isNotEmpty) 'tags': root.tags,
       if (root.fabric.isNotEmpty) 'fabric': root.fabric,
@@ -203,6 +207,22 @@ void _attachMultiVariantFields(
   payload['price'] = minPrice ?? (double.tryParse(root.price.trim()) ?? 0);
   payload['sellingPrice'] = payload['price'];
   if (minMrp != null) payload['mrp'] = minMrp;
+  final rootCostNum = double.tryParse(root.costPrice.trim()) ??
+      linkedVariants.map((v) => double.tryParse(v.costPrice.trim())).whereType<double>().firstOrNull;
+  if (rootCostNum != null) payload['costPrice'] = rootCostNum;
+  final minLowVals = <int>[];
+  for (final item in linkedVariants) {
+    for (final s in item.singleProductSizes) {
+      final lw = int.tryParse(s.lowStock.trim());
+      if (lw != null && lw > 0) minLowVals.add(lw);
+    }
+  }
+  final resolvedLow = minLowVals.isNotEmpty
+      ? minLowVals.reduce((a, b) => a < b ? a : b)
+      : (int.tryParse(root.lowStockAlert.trim()) ?? 5);
+  payload['lowStockAlert'] = resolvedLow;
+  payload['lowStockThreshold'] = resolvedLow;
+
   payload['stock'] = totalStock;
   payload['stockStatus'] = totalStock > 0 ? 'in_stock' : 'out_of_stock';
   if (firstMediaJson.isNotEmpty) {

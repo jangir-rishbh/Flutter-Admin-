@@ -23,8 +23,11 @@ class ProductDetailsBody extends StatelessWidget {
   final List<String> brandNames;
   final List<Map<String, dynamic>> masterColours;
   final List<String> availableSizes;
+  final List<String>? measurementColumns;
   final List<Map<String, dynamic>> masterAttributes;
   final bool slugManuallyEdited;
+  final String? submitError;
+  final VoidCallback? onDismissSubmitError;
   final ValueNotifier<List<String>> validationNotifier;
   final ScrollController scrollController;
   final List<GlobalKey> sectionKeys;
@@ -45,6 +48,7 @@ class ProductDetailsBody extends StatelessWidget {
   final Future<void> Function(int slotIndex, Uint8List bytes, String filename) onUploadToSlot;
   final ValueChanged<int> onSetMainMedia;
   final ValueChanged<int> onRemoveMedia;
+  final void Function(int fromIndex, int toIndex)? onMoveMedia;
 
   const ProductDetailsBody({
     super.key,
@@ -59,8 +63,11 @@ class ProductDetailsBody extends StatelessWidget {
     required this.brandNames,
     required this.masterColours,
     required this.availableSizes,
+    this.measurementColumns,
     required this.masterAttributes,
     required this.slugManuallyEdited,
+    this.submitError,
+    this.onDismissSubmitError,
     required this.validationNotifier,
     required this.scrollController,
     required this.sectionKeys,
@@ -80,6 +87,7 @@ class ProductDetailsBody extends StatelessWidget {
     required this.onUploadToSlot,
     required this.onSetMainMedia,
     required this.onRemoveMedia,
+    this.onMoveMedia,
   });
 
   static const _jumpLabels = [
@@ -179,6 +187,34 @@ class ProductDetailsBody extends StatelessWidget {
               onRemoveVariant: onRemoveVariant,
               onJumpToSection: onJumpToSection,
             ),
+            if (submitError != null && submitError!.isNotEmpty)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                color: Theme.of(context).colorScheme.errorContainer,
+                child: Row(
+                  children: [
+                    Icon(Icons.error_outline_rounded, size: 18, color: Theme.of(context).colorScheme.error),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        submitError!,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: Theme.of(context).colorScheme.onErrorContainer,
+                        ),
+                      ),
+                    ),
+                    if (onDismissSubmitError != null)
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        icon: const Icon(Icons.close, size: 16),
+                        onPressed: onDismissSubmitError,
+                      ),
+                  ],
+                ),
+              ),
             Expanded(
               child: showStickyPreview
                   ? Row(
@@ -244,7 +280,7 @@ class ProductDetailsBody extends StatelessWidget {
         return PricingInventorySection(
           active: active,
           availableSizes: availableSizes,
-          measurementColumns: measurementColumnsForPreset(preset),
+          measurementColumns: measurementColumns ?? measurementColumnsForPreset(preset),
           onChanged: onFieldChanged,
         );
       case 2:
@@ -253,6 +289,8 @@ class ProductDetailsBody extends StatelessWidget {
           onUploadToSlot: onUploadToSlot,
           onSetMain: onSetMainMedia,
           onRemove: onRemoveMedia,
+          onMoveMedia: onMoveMedia,
+          onChanged: onFieldChanged,
         );
       case 3:
         return SectionCardShell(

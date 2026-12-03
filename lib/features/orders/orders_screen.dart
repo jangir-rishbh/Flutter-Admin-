@@ -26,11 +26,14 @@ class _OrdersScreenState extends State<OrdersScreen> {
   String _statusFilter = '';
   String _paymentFilter = '';
   int _page = 1;
+  int _total = 0;
+  int _totalPages = 1;
+  Map<String, dynamic>? _summary;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _load(1);
   }
 
   @override
@@ -39,24 +42,34 @@ class _OrdersScreenState extends State<OrdersScreen> {
     super.dispose();
   }
 
-  Future<void> _load() async {
+  Future<void> _load([int? targetPage]) async {
+    final pageToLoad = targetPage ?? _page;
     setState(() {
       _loading = true;
-      _page = 1;
+      _page = pageToLoad;
     });
     try {
       final res = await ApiClient.instance.dio.get('/admin/orders', queryParameters: {
+        'page': pageToLoad,
+        'limit': _pageSize,
         if (_statusFilter.isNotEmpty) 'status': _statusFilter,
         if (_paymentFilter.isNotEmpty) 'payment': _paymentFilter,
         if (_searchCtrl.text.trim().isNotEmpty) 'search': _searchCtrl.text.trim(),
       });
       final json = ApiClient.unwrapMap(res);
       final raw = (json['data'] as List?) ?? [];
+      final pag = (json['pagination'] as Map?) ?? {};
+      final sum = json['summary'] as Map?;
       if (mounted) {
-        setState(() => _orders = raw.map((e) => Map<String, dynamic>.from(e as Map)).toList());
+        setState(() {
+          _orders = raw.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+          _total = (pag['total'] as num?)?.toInt() ?? _orders.length;
+          _totalPages = ((pag['totalPages'] as num?)?.toInt() ?? 1).clamp(1, 9999);
+          _summary = sum != null ? Map<String, dynamic>.from(sum) : null;
+        });
       }
     } catch (e) {
-      if (mounted) showAppToast(context, 'Failed to load orders: $e', isError: true);
+      if (mounted) showAppToast(context, ApiClient.readableError(e), isError: true);
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -88,14 +101,16 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final totalPages = (_orders.length / _pageSize).ceil().clamp(1, 9999);
-    final safePage = _page.clamp(1, totalPages);
-    final startIdx = (safePage - 1) * _pageSize;
-    final pageItems = _orders.skip(startIdx).take(_pageSize).toList();
+    final safePage = _page.clamp(1, _totalPages);
+    final pageItems = _orders;
 
-    final paidCount = _orders.where((o) => ['paid', 'completed'].contains((o['paymentStatus'] ?? '').toString().toLowerCase())).length;
-    final pendingCount = _orders.where((o) => ['placed', 'pending'].contains((o['orderStatus'] ?? '').toString().toLowerCase())).length;
-    final revenue = _orders.fold<double>(0, (s, o) => s + ((o['totalAmount'] as num?)?.toDouble() ?? 0));
+    final totalCount = (_summary?['total'] as num?)?.toInt() ?? _total;
+    final paidCount = (_summary?['paid'] as num?)?.toInt() ??
+        _orders.where((o) => ['paid', 'completed'].contains((o['paymentStatus'] ?? '').toString().toLowerCase())).length;
+    final pendingCount = (_summary?['pending'] as num?)?.toInt() ??
+        _orders.where((o) => ['placed', 'pending', 'confirmed'].contains((o['orderStatus'] ?? '').toString().toLowerCase())).length;
+    final revenue = (_summary?['revenue'] as num?)?.toDouble() ??
+        _orders.fold<double>(0, (s, o) => s + ((o['totalAmount'] as num?)?.toDouble() ?? 0));
 
     return Column(
       children: [
@@ -109,7 +124,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
               label: const Text('Export CSV'),
             ),
             OutlinedButton.icon(
-              onPressed: _load,
+              onPressed: () => _load(_page),
               icon: const Icon(Icons.refresh_rounded, size: 16),
               label: const Text('Refresh'),
             ),
@@ -126,7 +141,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
                   const gap = 14.0;
                   final cw = (w - gap * (cols - 1)) / cols;
                   final cards = [
-                    KpiCard(label: 'Total Orders', value: '${_orders.length}', icon: Icons.shopping_bag_outlined, accentColor: AppColors.primary),
+                    KpiCard(label: 'Total Orders', value: '$totalCount', icon: Icons.shopping_bag_outlined, accentColor: AppColors.primary),
                     KpiCard(label: 'Paid Orders', value: '$paidCount', icon: Icons.check_circle_outline, accentColor: AppColors.success),
                     KpiCard(label: 'Pending Action', value: '$pendingCount', icon: Icons.schedule_outlined, accentColor: AppColors.warning),
                     KpiCard(label: 'Order Value', value: AppConfig.formatInr(revenue), icon: Icons.currency_rupee_rounded, accentColor: AppColors.info),
@@ -144,42 +159,45 @@ class _OrdersScreenState extends State<OrdersScreen> {
                     crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       SizedBox(
-                        width: 260,
+                        width: 280,
                         child: TextField(
                           controller: _searchCtrl,
-                          onSubmitted: (_) => _load(),
+                          onSubmitted: (_) => _load(1),
                           decoration: InputDecoration(
-                            hintText: 'Search by Order ID...',
+                            hintText: 'Order ID, Customer Name, Email or Phone...',
                             prefixIcon: Icon(Icons.search_rounded, size: 18, color: context.colors.textMuted),
                             suffixIcon: IconButton(
                               icon: const Icon(Icons.arrow_forward_rounded, size: 16),
-                              onPressed: _load,
+                              onPressed: () => _load(1),
                             ),
                           ),
                         ),
                       ),
                       SizedBox(
-                        width: 180,
+                        width: 195,
                         child: DropdownButtonFormField<String>(
                           initialValue: _statusFilter,
                           decoration: const InputDecoration(labelText: 'Order Status'),
                           items: const [
                             DropdownMenuItem(value: '', child: Text('All Statuses')),
+                            DropdownMenuItem(value: 'Pending', child: Text('Pending')),
                             DropdownMenuItem(value: 'Placed', child: Text('Placed')),
                             DropdownMenuItem(value: 'Confirmed', child: Text('Confirmed')),
                             DropdownMenuItem(value: 'Shipped', child: Text('Shipped')),
+                            DropdownMenuItem(value: 'Out for Delivery', child: Text('Out for Delivery')),
                             DropdownMenuItem(value: 'Delivered', child: Text('Delivered')),
+                            DropdownMenuItem(value: 'Return Requested', child: Text('Return Requested')),
                             DropdownMenuItem(value: 'Cancelled', child: Text('Cancelled')),
-                            DropdownMenuItem(value: 'Returned', child: Text('Returned')),
+                            DropdownMenuItem(value: 'Refunded', child: Text('Refunded')),
                           ],
                           onChanged: (v) {
                             setState(() => _statusFilter = v ?? '');
-                            _load();
+                            _load(1);
                           },
                         ),
                       ),
                       SizedBox(
-                        width: 180,
+                        width: 190,
                         child: DropdownButtonFormField<String>(
                           initialValue: _paymentFilter,
                           decoration: const InputDecoration(labelText: 'Payment Status'),
@@ -187,11 +205,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             DropdownMenuItem(value: '', child: Text('All Payments')),
                             DropdownMenuItem(value: 'Paid', child: Text('Paid')),
                             DropdownMenuItem(value: 'Pending', child: Text('Pending')),
+                            DropdownMenuItem(value: 'Partially Refunded', child: Text('Partially Refunded')),
                             DropdownMenuItem(value: 'Refunded', child: Text('Refunded')),
                           ],
                           onChanged: (v) {
                             setState(() => _paymentFilter = v ?? '');
-                            _load();
+                            _load(1);
                           },
                         ),
                       ),
@@ -286,12 +305,12 @@ class _OrdersScreenState extends State<OrdersScreen> {
                               ),
                               TablePaginationFooter(
                                 page: safePage,
-                                totalPages: totalPages,
-                                totalItems: _orders.length,
+                                totalPages: _totalPages,
+                                totalItems: totalCount,
                                 currentCount: pageItems.length,
                                 itemLabel: 'orders',
-                                onPrev: () => setState(() => _page = (safePage - 1).clamp(1, totalPages)),
-                                onNext: () => setState(() => _page = (safePage + 1).clamp(1, totalPages)),
+                                onPrev: safePage <= 1 ? () {} : () => _load(safePage - 1),
+                                onNext: safePage >= _totalPages ? () {} : () => _load(safePage + 1),
                               ),
                             ],
                           ),

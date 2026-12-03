@@ -187,6 +187,11 @@
       document.body.removeChild(a);
       setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
     };
+
+    window.__mbOpenUrl = function (url) {
+      if (!url) return;
+      window.open(url, '_blank', 'noopener,noreferrer');
+    };
   </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>

@@ -148,6 +148,7 @@ List<ProductFormState> hydrateProductsFromJson(Map<String, dynamic> p) {
     countryOfOrigin: pickProductStr([p['countryOfOrigin'], p['country_of_origin'], rawFilters['countryOfOrigin']], fallback: 'India'),
     status: normStatus,
     isVariableProduct: p['isVariableProduct'] == true,
+    isNew: p['isNew'] != false,
     singleProductColour: extractedColour,
     singleProductSizes: baseSizes,
     mrp: pickProductStr([p['mrp']]),
@@ -180,7 +181,7 @@ List<ProductFormState> hydrateProductsFromJson(Map<String, dynamic> p) {
         ? badges
         : (isFree
             ? ['Free Delivery', 'Cash on Delivery', '100% Original Product']
-            : ['Cash on Delivery', '100% Original Product']),
+            : ['Easy Exchange', 'Cash on Delivery', '100% Original Product']),
     tags: safeProductStringList(p['tags'] ?? rawFilters['tags']),
     fabric: pickProductStr([rawFilters['fabric'], p['fabric'], specMap['fabric']]),
     pattern: pickProductStr([rawFilters['pattern'], p['pattern'], specMap['pattern']]),

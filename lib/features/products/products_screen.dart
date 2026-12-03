@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/config/app_config.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/web_interop.dart';
 import '../../shared/widgets/admin_shell.dart';
 import '../../shared/widgets/confirm_dialog.dart';
 import '../../shared/widgets/horizontal_scroll_box.dart';
@@ -28,6 +29,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   List<Map<String, dynamic>> _products = [];
   List<Map<String, dynamic>> _categories = [];
+  List<String> _brands = [];
   Map<String, int>? _summary;
 
   bool _loading = true;
@@ -38,6 +40,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   int? _categoryFilter;
   String _statusFilter = '';
+  String _brandFilter = '';
+  String _sortBy = 'newest';
+  bool _lowStockOnly = false;
   final Set<int> _selectedIds = {};
 
   @override
@@ -66,7 +71,15 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Future<void> _loadCategories() async {
     final snap = await CatalogMetaCache.instance.getMeta();
     if (mounted) {
-      setState(() => _categories = snap.categories);
+      setState(() {
+        _categories = snap.categories;
+        _brands = snap.brands
+            .map((b) => (b['name'] ?? '').toString().trim())
+            .where((n) => n.isNotEmpty)
+            .toSet()
+            .toList()
+          ..sort();
+      });
     }
   }
 
@@ -89,6 +102,9 @@ class _ProductsScreenState extends State<ProductsScreen> {
         categoryId: _categoryFilter,
         search: _searchCtrl.text,
         status: _statusFilter,
+        brand: _brandFilter,
+        sort: _sortBy,
+        lowStockOnly: _lowStockOnly,
         refresh: refresh,
       );
 
@@ -218,12 +234,26 @@ class _ProductsScreenState extends State<ProductsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final brandPool = <String>{
+      ..._brands,
+      ..._products.map((p) => (p['brand'] ?? '').toString().trim()).where((b) => b.isNotEmpty),
+    }.toList()
+      ..sort();
+
+    final visibleProducts = _brandFilter.isEmpty
+        ? List<Map<String, dynamic>>.from(_products)
+        : _products.where((p) => (p['brand'] ?? '').toString().trim().toLowerCase() == _brandFilter.toLowerCase()).toList();
+
     final stats = _summary ??
         {
           'total': _total > 0 ? _total : _products.length,
           'active': _products.where((p) => (p['status'] ?? '').toString().toLowerCase() == 'active').length,
           'drafts': _products.where((p) => (p['status'] ?? '').toString().toLowerCase() == 'draft').length,
-          'lowStock': _products.where((p) => ((p['stock'] as num?)?.toInt() ?? 0) <= 10).length,
+          'lowStock': _products.where((p) {
+            final st = (p['stock'] as num?)?.toInt() ?? 0;
+            final thr = (p['lowStockThreshold'] as num?)?.toInt() ?? 5;
+            return st <= thr;
+          }).length,
         };
 
     return Column(
@@ -267,11 +297,26 @@ class _ProductsScreenState extends State<ProductsScreen> {
                     KpiCard(label: 'Total Catalog', value: '${stats['total']}', icon: Icons.inventory_2_outlined, accentColor: AppColors.primary),
                     KpiCard(label: 'Live Active', value: '${stats['active']}', icon: Icons.check_circle_outline, accentColor: AppColors.success),
                     KpiCard(label: 'Drafts Pending', value: '${stats['drafts']}', icon: Icons.schedule_outlined, accentColor: AppColors.warning),
-                    KpiCard(
-                      label: 'Stock Attention',
-                      value: '${stats['lowStock']}',
-                      icon: Icons.warning_amber_rounded,
-                      accentColor: (stats['lowStock'] ?? 0) > 0 ? AppColors.danger : AppColors.success,
+                    InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () {
+                        setState(() => _lowStockOnly = !_lowStockOnly);
+                        _loadPage(1, initial: true);
+                      },
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: _lowStockOnly
+                              ? Border.all(color: AppColors.danger, width: 2)
+                              : null,
+                        ),
+                        child: KpiCard(
+                          label: _lowStockOnly ? 'Stock Attention (Filtered)' : 'Stock Attention (Tap to Filter)',
+                          value: '${stats['lowStock']}',
+                          icon: Icons.warning_amber_rounded,
+                          accentColor: (stats['lowStock'] ?? 0) > 0 ? AppColors.danger : AppColors.success,
+                        ),
+                      ),
                     ),
                   ];
                   return Wrap(
@@ -323,7 +368,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                         ),
                       ),
                       SizedBox(
-                        width: 170,
+                        width: 155,
                         child: DropdownButtonFormField<String>(
                           initialValue: _statusFilter,
                           decoration: const InputDecoration(labelText: 'Status'),
@@ -339,6 +384,50 @@ class _ProductsScreenState extends State<ProductsScreen> {
                           },
                         ),
                       ),
+                      SizedBox(
+                        width: 175,
+                        child: DropdownButtonFormField<String>(
+                          key: ValueKey('brand-f-${brandPool.length}-$_brandFilter'),
+                          initialValue: brandPool.contains(_brandFilter) ? _brandFilter : '',
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Brand'),
+                          items: [
+                            const DropdownMenuItem(value: '', child: Text('All Brands')),
+                            ...brandPool.map((b) => DropdownMenuItem(value: b, child: Text(b, overflow: TextOverflow.ellipsis))),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _brandFilter = v ?? '');
+                            _loadPage(1, initial: true);
+                          },
+                        ),
+                      ),
+                      SizedBox(
+                        width: 175,
+                        child: DropdownButtonFormField<String>(
+                          initialValue: _sortBy,
+                          isExpanded: true,
+                          decoration: const InputDecoration(labelText: 'Sort By'),
+                          items: const [
+                            DropdownMenuItem(value: 'newest', child: Text('Newest First')),
+                            DropdownMenuItem(value: 'price_asc', child: Text('Price: Low → High')),
+                            DropdownMenuItem(value: 'price_desc', child: Text('Price: High → Low')),
+                            DropdownMenuItem(value: 'stock_asc', child: Text('Lowest Stock First')),
+                          ],
+                          onChanged: (v) {
+                            setState(() => _sortBy = v ?? 'newest');
+                            _loadPage(1, initial: true);
+                          },
+                        ),
+                      ),
+                      if (_lowStockOnly)
+                        InputChip(
+                          avatar: const Icon(Icons.warning_amber_rounded, size: 15, color: AppColors.danger),
+                          label: const Text('Low Stock Only', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+                          onDeleted: () {
+                            setState(() => _lowStockOnly = false);
+                            _loadPage(1, initial: true);
+                          },
+                        ),
                     ],
                   ),
                 ),
@@ -375,14 +464,14 @@ class _ProductsScreenState extends State<ProductsScreen> {
                             children: [
                               LayoutBuilder(
                                 builder: (context, tableConstraints) {
-                                  final minW = tableConstraints.maxWidth > 980 ? tableConstraints.maxWidth : 980.0;
+                                  final minW = tableConstraints.maxWidth > 900 ? tableConstraints.maxWidth : 900.0;
                                   final c = context.colors;
                                   return HorizontalScrollBox(
                                     child: ConstrainedBox(
                                       constraints: BoxConstraints(minWidth: minW),
                                       child: DataTable(
-                                        columnSpacing: 20,
-                                        horizontalMargin: 20,
+                                        columnSpacing: 18,
+                                        horizontalMargin: 18,
                                         headingRowHeight: 44,
                                         dataRowMinHeight: 64,
                                         dataRowMaxHeight: 72,
@@ -390,12 +479,12 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                         columns: [
                                           DataColumn(
                                             label: Checkbox(
-                                              value: _products.isNotEmpty &&
-                                                  _products.every((p) => _selectedIds.contains((p['id'] as num).toInt())),
+                                              value: visibleProducts.isNotEmpty &&
+                                                  visibleProducts.every((p) => _selectedIds.contains((p['id'] as num).toInt())),
                                               onChanged: (checked) {
                                                 setState(() {
                                                   if (checked == true) {
-                                                    for (final p in _products) {
+                                                    for (final p in visibleProducts) {
                                                       _selectedIds.add((p['id'] as num).toInt());
                                                     }
                                                   } else {
@@ -405,7 +494,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                               },
                                             ),
                                           ),
-                                          DataColumn(label: Text('#', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
                                           DataColumn(label: Text('PRODUCT', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
                                           DataColumn(label: Text('CATEGORY', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
                                           DataColumn(label: Text('PRICE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
@@ -414,14 +502,15 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                           DataColumn(label: Text('TYPE', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
                                           DataColumn(label: Text('ACTIONS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: c.textMuted))),
                                         ],
-                                        rows: _products.asMap().entries.map((entry) {
-                                          final idx = entry.key;
-                                          final p = entry.value;
+                                        rows: visibleProducts.map((p) {
                                           final id = (p['id'] as num).toInt();
                                           final stock = (p['stock'] as num?)?.toInt() ?? 0;
+                                          final lowThr = (p['lowStockThreshold'] as num?)?.toInt() ?? 5;
                                           final thumb = AppConfig.cloudinaryThumb(p['image']?.toString());
                                           final isVar = p['isVariableProduct'] == true;
                                           final vCount = (p['variants'] as List?)?.length ?? 0;
+                                          final prodSlug = (p['slug'] ?? '').toString().trim();
+                                          final storefrontUrl = 'https://www.mababa.store/product/${prodSlug.isNotEmpty ? prodSlug : id}';
 
                                           return DataRow(
                                             cells: [
@@ -439,7 +528,6 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                                   },
                                                 ),
                                               ),
-                                              DataCell(Text('${idx + 1}', style: TextStyle(fontSize: 12, color: c.textMuted))),
                                               DataCell(
                                                 Row(
                                                   children: [
@@ -513,7 +601,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                                     fontWeight: FontWeight.w700,
                                                     color: stock <= 0
                                                         ? c.danger
-                                                        : (stock <= 10 ? c.warning : c.success),
+                                                        : (stock <= lowThr ? c.warning : c.success),
                                                   ),
                                                 ),
                                               ),
@@ -546,6 +634,11 @@ class _ProductsScreenState extends State<ProductsScreen> {
                                                       tooltip: 'Clone / Duplicate Product',
                                                       icon: Icon(Icons.copy_all_outlined, size: 18, color: c.textSecondary),
                                                       onPressed: () => _openForm(cloneFromId: id),
+                                                    ),
+                                                    IconButton(
+                                                      tooltip: 'View on Storefront',
+                                                      icon: Icon(Icons.open_in_new_rounded, size: 17, color: c.textSecondary),
+                                                      onPressed: () => openUrlInBrowser(storefrontUrl),
                                                     ),
                                                     IconButton(
                                                       tooltip: 'Delete Product',

@@ -31,6 +31,7 @@ class FashionMediaSlots extends StatelessWidget {
   final Future<void> Function(int slotIndex, Uint8List bytes, String filename) onUploadToSlot;
   final void Function(int index) onSetMain;
   final void Function(int index) onRemove;
+  final void Function(int fromIndex, int toIndex)? onMoveMedia;
 
   const FashionMediaSlots({
     super.key,
@@ -38,6 +39,7 @@ class FashionMediaSlots extends StatelessWidget {
     required this.onUploadToSlot,
     required this.onSetMain,
     required this.onRemove,
+    this.onMoveMedia,
   });
 
   Future<void> _pickSingleForSlot(int slotIndex) async {
@@ -76,6 +78,12 @@ class FashionMediaSlots extends StatelessWidget {
                     onPick: () => _pickSingleForSlot(slot.index),
                     onSetMain: item != null ? () => onSetMain(slot.index) : null,
                     onRemove: item != null ? () => onRemove(slot.index) : null,
+                    onMoveLeft: (onMoveMedia != null && item != null && slot.index > 0)
+                        ? () => onMoveMedia!(slot.index, slot.index - 1)
+                        : null,
+                    onMoveRight: (onMoveMedia != null && item != null && slot.index + 1 < media.length)
+                        ? () => onMoveMedia!(slot.index, slot.index + 1)
+                        : null,
                   ),
                 );
               }).toList(),
@@ -140,6 +148,8 @@ class _SlotCard extends StatelessWidget {
   final VoidCallback onPick;
   final VoidCallback? onSetMain;
   final VoidCallback? onRemove;
+  final VoidCallback? onMoveLeft;
+  final VoidCallback? onMoveRight;
 
   const _SlotCard({
     required this.slot,
@@ -147,6 +157,8 @@ class _SlotCard extends StatelessWidget {
     required this.onPick,
     this.onSetMain,
     this.onRemove,
+    this.onMoveLeft,
+    this.onMoveRight,
   });
 
   @override
@@ -352,6 +364,28 @@ class _SlotCard extends StatelessWidget {
                                   const SizedBox.shrink(),
                                 Row(
                                   children: [
+                                    if (onMoveLeft != null) ...[
+                                      InkWell(
+                                        onTap: onMoveLeft,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(5),
+                                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.72), shape: BoxShape.circle),
+                                          child: const Icon(Icons.chevron_left, size: 13, color: Colors.white),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                    ],
+                                    if (onMoveRight != null) ...[
+                                      InkWell(
+                                        onTap: onMoveRight,
+                                        child: Container(
+                                          padding: const EdgeInsets.all(5),
+                                          decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.72), shape: BoxShape.circle),
+                                          child: const Icon(Icons.chevron_right, size: 13, color: Colors.white),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 4),
+                                    ],
                                     InkWell(
                                       onTap: onPick,
                                       child: Container(

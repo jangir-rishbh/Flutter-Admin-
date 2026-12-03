@@ -39,6 +39,7 @@ class _BasicDetailsSectionState extends State<BasicDetailsSection> {
   late final TextEditingController _nameCtrl;
   late final TextEditingController _slugCtrl;
   late final TextEditingController _countryCtrl;
+  bool _titleTouched = false;
 
   @override
   void initState() {
@@ -85,17 +86,22 @@ class _BasicDetailsSectionState extends State<BasicDetailsSection> {
         children: [
           TextField(
             controller: _nameCtrl,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               labelText: 'Product Title *',
               hintText: 'e.g. Men Oversized Heavyweight Graphic Cotton T-Shirt',
+              errorText: _titleTouched && _nameCtrl.text.trim().isEmpty
+                  ? 'Product Title is required'
+                  : null,
             ),
             onChanged: (v) {
+              if (!_titleTouched) setState(() => _titleTouched = true);
               widget.root.name = v;
               if (!widget.slugManuallyEdited) {
                 final s = productSlugify(v);
                 widget.root.slug = s;
                 _slugCtrl.text = s;
               }
+              setState(() {});
               widget.onFieldChanged();
             },
           ),
@@ -234,6 +240,20 @@ class _BasicDetailsSectionState extends State<BasicDetailsSection> {
                           selected: {widget.root.status},
                           onSelectionChanged: (sel) {
                             setState(() => widget.root.status = sel.first);
+                            widget.onFieldChanged();
+                          },
+                        ),
+                        const SizedBox(height: 10),
+                        FilterChip(
+                          avatar: Icon(
+                            Icons.new_releases_outlined,
+                            size: 15,
+                            color: widget.root.isNew ? Theme.of(context).colorScheme.primary : null,
+                          ),
+                          label: const Text('Show "NEW" Arrival Badge on Storefront', style: TextStyle(fontSize: 12)),
+                          selected: widget.root.isNew,
+                          onSelected: (v) {
+                            setState(() => widget.root.isNew = v);
                             widget.onFieldChanged();
                           },
                         ),

@@ -110,8 +110,12 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
 </tr>''';
     }).join('\n');
 
-    final taxableBase = totalAmt / 1.05;
-    final gstAmt = totalAmt - taxableBase;
+    final subtotalAmt = (o['subtotal'] as num?) ??
+        items.fold<double>(0, (sum, raw) => sum + (((raw as Map)['lineTotal'] as num?)?.toDouble() ?? 0));
+    final shippingAmt = (o['shippingFee'] as num?)?.toDouble() ??
+        (totalAmt > subtotalAmt ? (totalAmt - subtotalAmt).toDouble() : 0.0);
+    final taxableBase = subtotalAmt / 1.05;
+    final gstAmt = subtotalAmt - taxableBase;
 
     return '''
 <!doctype html>
@@ -170,6 +174,8 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
     </tbody>
   </table>
   <div class="totals">
+    <div><span>Items Subtotal</span><span>${_h(AppConfig.formatInr(subtotalAmt))}</span></div>
+    <div><span>Delivery Fee</span><span>${shippingAmt > 0 ? _h(AppConfig.formatInr(shippingAmt)) : 'FREE'}</span></div>
     <div><span>Taxable Value (Excl. 5% GST)</span><span>${_h(AppConfig.formatInr(taxableBase))}</span></div>
     <div><span>CGST + SGST (5% Incl.)</span><span>${_h(AppConfig.formatInr(gstAmt))}</span></div>
     <div class="grand"><span>Grand Total</span><span>${_h(AppConfig.formatInr(totalAmt))}</span></div>
@@ -326,17 +332,29 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
                         );
                       }),
                       const SizedBox(height: 14),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        children: [
-                          Flexible(
-                            child: Text(
-                              'Grand Total (Incl. 5% GST): ${AppConfig.formatInr(totalAmt)}',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cs.primary),
-                            ),
-                          ),
-                        ],
+                      Builder(
+                        builder: (_) {
+                          final sub = (o['subtotal'] as num?)?.toDouble() ??
+                              items.fold<double>(0, (sum, raw) => sum + (((raw as Map)['lineTotal'] as num?)?.toDouble() ?? 0));
+                          final shipFee = (o['shippingFee'] as num?)?.toDouble() ??
+                              (totalAmt > sub ? (totalAmt - sub).toDouble() : 0.0);
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text('Items Subtotal: ${AppConfig.formatInr(sub)}',
+                                  style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
+                              const SizedBox(height: 3),
+                              Text('Delivery Fee: ${shipFee > 0 ? AppConfig.formatInr(shipFee) : 'FREE'}',
+                                  style: TextStyle(fontSize: 12.5, color: shipFee > 0 ? cs.onSurfaceVariant : Colors.green.shade700, fontWeight: FontWeight.w600)),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Grand Total (Incl. 5% GST): ${AppConfig.formatInr(totalAmt)}',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cs.primary),
+                              ),
+                            ],
+                          );
+                        },
                       ),
                     ],
                   ),

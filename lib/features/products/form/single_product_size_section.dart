@@ -426,7 +426,12 @@ class _SingleProductSizeSectionState extends State<SingleProductSizeSection> {
     if (price.isNotEmpty) widget.form.price = price;
     if (mrp.isNotEmpty) widget.form.mrp = mrp;
     if (cost.isNotEmpty) widget.form.costPrice = cost;
+    if (low.isNotEmpty) {
+      widget.form.lowStockAlert = low;
+      _singleLowCtrl.text = low;
+    }
     _summaryTick.value++;
+    setState(() {});
     widget.onChanged();
   }
 
@@ -541,9 +546,21 @@ class _SingleProductSizeSectionState extends State<SingleProductSizeSection> {
                           child: TextField(
                             controller: _singlePriceCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(labelText: 'Selling Price ₹ *'),
+                            decoration: InputDecoration(
+                              labelText: 'Selling Price ₹ *',
+                              errorText: () {
+                                final raw = _singlePriceCtrl.text.trim();
+                                if (raw.isEmpty) return null;
+                                final sp = double.tryParse(raw);
+                                final sm = double.tryParse(_singleMrpCtrl.text.trim()) ?? 0;
+                                if (sp == null || sp <= 0) return 'Must be > ₹0';
+                                if (sm > 0 && sp > sm) return 'Exceeds MRP ₹${sm.round()}';
+                                return null;
+                              }(),
+                            ),
                             onChanged: (v) {
                               widget.form.price = v;
+                              setState(() {});
                               widget.onChanged();
                             },
                           ),
@@ -554,7 +571,10 @@ class _SingleProductSizeSectionState extends State<SingleProductSizeSection> {
                             controller: _singleCostCtrl,
                             keyboardType: TextInputType.number,
                             decoration: const InputDecoration(labelText: 'Cost Price ₹'),
-                            onChanged: (v) => widget.form.costPrice = v,
+                            onChanged: (v) {
+                              widget.form.costPrice = v;
+                              widget.onChanged();
+                            },
                           ),
                         ),
                         SizedBox(
@@ -570,9 +590,15 @@ class _SingleProductSizeSectionState extends State<SingleProductSizeSection> {
                           child: TextField(
                             controller: _singleStockCtrl,
                             keyboardType: TextInputType.number,
-                            decoration: const InputDecoration(labelText: 'Stock Qty *'),
+                            decoration: InputDecoration(
+                              labelText: 'Stock Qty *',
+                              errorText: (int.tryParse(_singleStockCtrl.text.trim()) ?? 0) < 0
+                                  ? 'Cannot be < 0'
+                                  : null,
+                            ),
                             onChanged: (v) {
                               widget.form.stock = v;
+                              setState(() {});
                               widget.onChanged();
                             },
                           ),
@@ -735,8 +761,6 @@ class _SingleProductSizeSectionState extends State<SingleProductSizeSection> {
                           const SizedBox(width: 78, child: Text('Cost ₹', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
                           const SizedBox(width: 10),
                           const SizedBox(width: 68, child: Text('Stock', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
-                          const SizedBox(width: 10),
-                          const SizedBox(width: 64, child: Text('Low', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 12))),
                           for (final col in widget.measurementColumns) ...[
                             const SizedBox(width: 10),
                             SizedBox(width: 84, child: Text(col, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 11.5), overflow: TextOverflow.ellipsis)),
@@ -752,6 +776,36 @@ class _SingleProductSizeSectionState extends State<SingleProductSizeSection> {
                 ),
               ),
             ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              SizedBox(
+                width: 220,
+                child: TextField(
+                  controller: _singleLowCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Product Low Stock Alert Threshold',
+                    isDense: true,
+                  ),
+                  onChanged: (v) {
+                    widget.form.lowStockAlert = v;
+                    for (final r in widget.form.singleProductSizes) {
+                      r.lowStock = v;
+                    }
+                    widget.onChanged();
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Applies as single product-level alert threshold in inventory table.',
+                  style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant),
+                ),
+              ),
+            ],
           ),
         ],
       ],
@@ -815,35 +869,56 @@ class _SingleProductSizeSectionState extends State<SingleProductSizeSection> {
           const SizedBox(width: 10),
           SizedBox(
             width: 122,
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 82,
-                  child: TextField(
-                    controller: ctrls.price,
-                    keyboardType: TextInputType.number,
-                    style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700),
-                    decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8)),
-                    onChanged: (v) {
-                      row.price = v;
-                      _summaryTick.value++;
-                      widget.onChanged();
-                    },
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Expanded(
-                  child: ValueListenableBuilder<int>(
-                    valueListenable: _summaryTick,
-                    builder: (_, __, ___) {
-                      final disc = computeDiscountPercent(row.mrp, row.price);
-                      return disc > 0
-                          ? Text('-$disc%', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF10B981)))
-                          : const SizedBox.shrink();
-                    },
-                  ),
-                ),
-              ],
+            child: ValueListenableBuilder<int>(
+              valueListenable: _summaryTick,
+              builder: (_, __, ___) {
+                final sp = double.tryParse(row.price.trim()) ?? 0;
+                final sm = double.tryParse(row.mrp.trim()) ?? 0;
+                final hasErr = (row.price.trim().isNotEmpty && sp <= 0) || (sm > 0 && sp > sm);
+                final disc = computeDiscountPercent(row.mrp, row.price);
+                return Row(
+                  children: [
+                    SizedBox(
+                      width: 82,
+                      child: TextField(
+                        controller: ctrls.price,
+                        keyboardType: TextInputType.number,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: hasErr ? cs.error : null,
+                        ),
+                        decoration: InputDecoration(
+                          isDense: true,
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                          enabledBorder: hasErr
+                              ? OutlineInputBorder(borderSide: BorderSide(color: cs.error, width: 1.4))
+                              : null,
+                          focusedBorder: hasErr
+                              ? OutlineInputBorder(borderSide: BorderSide(color: cs.error, width: 1.8))
+                              : null,
+                        ),
+                        onChanged: (v) {
+                          row.price = v;
+                          _summaryTick.value++;
+                          widget.onChanged();
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: hasErr
+                          ? Tooltip(
+                              message: sp <= 0 ? 'Price must be > 0' : 'Exceeds MRP',
+                              child: Icon(Icons.error_outline, size: 14, color: cs.error),
+                            )
+                          : (disc > 0
+                              ? Text('-$disc%', style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w800, color: Color(0xFF10B981)))
+                              : const SizedBox.shrink()),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
           const SizedBox(width: 10),
@@ -871,20 +946,6 @@ class _SingleProductSizeSectionState extends State<SingleProductSizeSection> {
               onChanged: (v) {
                 row.stock = v;
                 _summaryTick.value++;
-                widget.onChanged();
-              },
-            ),
-          ),
-          const SizedBox(width: 10),
-          SizedBox(
-            width: 64,
-            child: TextField(
-              controller: ctrls.lowStock,
-              keyboardType: TextInputType.number,
-              style: const TextStyle(fontSize: 12),
-              decoration: const InputDecoration(isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8)),
-              onChanged: (v) {
-                row.lowStock = v;
                 widget.onChanged();
               },
             ),

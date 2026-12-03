@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ma Baba Store — Delivery &amp; Trust Badges Full Audit &amp; Fix Plan</title>
+  <style>
+    :root {
+      --bg: #0b1020;
+      --surface: #121a2e;
+      --surface-2: #19233c;
+      --border: #263352;
+      --text: #eef2ff;
+      --muted: #94a3b8;
+      --primary: #6366f1;
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.15);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --bad: #ef4444;
+      --bad-soft: rgba(239, 68, 68, 0.16);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.14);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 18px 64px;
+    }
+    .wrap { max-width: 1240px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #17203a 0%, #1e1b4b 100%);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 26px 28px;
+      margin-bottom: 22px;
+    }
+    h1 { margin: 8px 0 8px; font-size: 24px; letter-spacing: -0.3px; }
+    h2 {
+      margin: 28px 0 14px;
+      font-size: 18px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    h3 { margin: 14px 0 8px; font-size: 14.5px; color: #c7d2fe; }
+    p, li { color: #cbd5e1; font-size: 13.5px; }
+    code {
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 6px;
+      font-size: 12px;
+      color: #a5b4fc;
+      font-family: Consolas, Monaco, monospace;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .p-ok { background: var(--ok-soft); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.35); }
+    .p-warn { background: var(--warn-soft); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.35); }
+    .p-bad { background: var(--bad-soft); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); }
+    .p-info { background: var(--info-soft); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.35); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 14px;
+      margin: 16px 0;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .banner {
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin: 12px 0;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .b-bad { border-left: 4px solid var(--bad); }
+    .b-warn { border-left: 4px solid var(--warn); }
+    .b-ok { border-left: 4px solid var(--ok); }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      margin: 12px 0 20px;
+      font-size: 13px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 13px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--surface-2);
+      font-size: 11.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
+    tr:last-child td { border-bottom: none; }
+    .cols-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 16px;
+    }
+    .sim-box {
+      background: #ffffff;
+      color: #111827;
+      border-radius: 12px;
+      padding: 16px;
+      margin-top: 10px;
+      border: 1px solid #e5e7eb;
+    }
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      font-size: 12px;
+    }
+    .sim-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid #e2e8f0;
+    }
+    .sim-empty {
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+      color: #94a3b8;
+      font-size: 11px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <section class="hero">
+    <span class="pill p-bad">DELIVERY &amp; TRUST BADGES AUDIT</span>
+    <h1>Delivery Badges Audit: Admin Selection vs Storefront Display &amp; Action Plan</h1>
+    <p style="margin-bottom:0;">
+      Complete audit of Flutter Admin (<code>e:\new-admin</code>), Django Backend (<code>e:\django-backend</code>), and Next.js Storefront (<code>e:\frontend</code>) — checking every delivery badge, shipping class, free-delivery rule, icon, Cart/Checkout behavior, and UI/UX gaps.
+    </p>
+  </section>
+
+  <!-- 1. VERDICT -->
+  <section>
+    <h2>1. Direct Verdict ("Delivery badge sahi dikh rhe hai ya nhi?")</h2>
+    <div class="banner b-bad">
+      <strong>Short Answer: NAHI — 6 major UX &amp; logic mismatches hain!</strong>
+      Storefront par delivery &amp; trust badges partially dikhte hain, lekin Admin mein jo select hota hai uska <strong>icon, layout grid, free-delivery shipping fee, aur return policy sync galat/incomplete hai</strong>.
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <span class="pill p-bad">WRONG ICON BUG</span>
+        <h3><code>Quality Checked</code> par Truck Icon!</h3>
+        <p><code>ProductBuyBox:396-403</code> mein sirf <code>return/exchange</code>, <code>original</code>, aur <code>cash/cod</code> ke liye icon mapping hai. <strong>"Quality Checked"</strong> default fallback mein jakar <strong>Truck (Delivery Van)</strong> icon dikhata hai!</p>
+      </div>
+      <div class="card">
+        <span class="pill p-bad">GRID &amp; DEFAULT GAP</span>
+        <h3>Default 2 Badges se 3rd Column Blank</h3>
+        <p>New product mein default <code>serviceBadges</code> sirf 2 hote hain (<code>Cash on Delivery</code>, <code>100% Original Product</code>). Storefront <code>sm:grid-cols-3</code> mein 1 slot khali chhoot jata hai, aur <strong>Fast Delivery</strong> &amp; <strong>Return</strong> dono fallback se gayab ho jate hain!</p>
+      </div>
+      <div class="card">
+        <span class="pill p-bad">CART FEE CONTRADICTION</span>
+        <h3>Free Delivery Badge ke Baad Bhi ₹50 Fee!</h3>
+        <p>Admin Step 5 mein <code>Free Delivery Eligible</code> ya <code>Free Shipping</code> chune, tab bhi Next.js Cart (<code>cart/page.tsx:84</code>) &amp; Checkout (<code>CheckoutContent:291</code>) hardcoded <code>qty === 1 ? ₹50 : ₹0</code> lagate hain!</p>
+      </div>
+      <div class="card">
+        <span class="pill p-warn">ADMIN 3x DUPLICATION</span>
+        <h3>Free Delivery 3 Alag Jagah Toggle</h3>
+        <p>Admin ko ek hi kaam ke liye <code>Shipping Class</code> dropdown, <code>Free Delivery Eligible</code> chip, aur Step 6 mein <code>Free Delivery</code> badge alag-alag select karne padte hain — dono auto-sync nahi hote.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. ADMIN VS STOREFRONT MATRIX -->
+  <section>
+    <h2>2. Admin Mein Kya Select Hota Hai vs Storefront Mein Kya Show Hota Hai</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Control in Flutter Admin</th>
+          <th>Where Admin Selects It</th>
+          <th>Saved in Django DB</th>
+          <th>What Storefront Currently Shows</th>
+          <th>Problem / Verdict</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Shipping Class</strong><br/>(<code>Standard</code>, <code>Express</code>, <code>Free Shipping</code>, <code>Heavy Parcel</code>)</td>
+          <td><code>ShippingSection</code> (Step 5)</td>
+          <td><code>product_shipping.shipping_class</code> + <code>shippingClass</code> in JSON</td>
+          <td><strong>PDP:</strong> Ignored completely!<br/><strong>Checkout:</strong> Hardcoded <code>"Standard shipping · Dispatched in 24 hours"</code></td>
+          <td><span class="pill p-bad">BROKEN</span> Express vs Standard vs Heavy kuch change nahi hota!</td>
+        </tr>
+        <tr>
+          <td><strong>Free Delivery Eligible</strong><br/>(<code>isFreeDelivery</code> chip)</td>
+          <td><code>ShippingSection</code> (Step 5) + Flutter Live Preview shows <code>"Free Delivery across India"</code></td>
+          <td><code>isFreeDelivery</code> flag + <code>_is_free_delivery</code> in specs</td>
+          <td><strong>PDP BuyBox:</strong> Does NOT read <code>isFreeDelivery</code>.<br/><strong>Cart &amp; Checkout:</strong> Still charges <strong>₹50</strong> for 1 item!<br/><strong>CartDeliveryInfo:</strong> Hardcoded <code>"Free delivery on this order"</code>!</td>
+          <td><span class="pill p-bad">MAJOR CONTRADICTION</span> Admin Preview mein dikhta hai, actual site par ₹50 lagta hai!</td>
+        </tr>
+        <tr>
+          <td><strong>Cash on Delivery</strong><br/>(<code>serviceBadges</code> preset #1)</td>
+          <td><code>PoliciesSection</code> (Step 6) — Default ON</td>
+          <td><code>product_policies.service_badges</code></td>
+          <td>PDP BuyBox shows <code>Banknote</code> icon + <code>"Cash on Delivery"</code></td>
+          <td><span class="pill p-ok">OK</span> Icon aur label dono sahi hain.</td>
+        </tr>
+        <tr>
+          <td><strong>Free Delivery</strong><br/>(<code>serviceBadges</code> preset #2)</td>
+          <td><code>PoliciesSection</code> (Step 6) — Default OFF</td>
+          <td><code>product_policies.service_badges</code></td>
+          <td>PDP BuyBox shows <code>Truck</code> icon + <code>"Free Delivery"</code></td>
+          <td><span class="pill p-warn">DESYNC</span> Step 5 chip ke saath auto-sync nahi hota.</td>
+        </tr>
+        <tr>
+          <td><strong>100% Original Product</strong><br/>(<code>serviceBadges</code> preset #3)</td>
+          <td><code>PoliciesSection</code> (Step 6) — Default ON</td>
+          <td><code>product_policies.service_badges</code></td>
+          <td>PDP BuyBox shows <code>ShieldCheck</code> icon + <code>"100% Original Product"</code></td>
+          <td><span class="pill p-ok">OK</span> Sahi dikh raha hai.</td>
+        </tr>
+        <tr>
+          <td><strong>Easy Exchange</strong><br/>(<code>serviceBadges</code> preset #4)</td>
+          <td><code>PoliciesSection</code> (Step 6) — Default OFF</td>
+          <td><code>product_policies.service_badges</code></td>
+          <td>PDP BuyBox shows <code>RotateCcw</code> icon + <code>"Easy Exchange"</code></td>
+          <td><span class="pill p-warn">CONFLICT</span> Agar Return Policy <code>No Return / Final Sale</code> ho tab bhi allow ho jata hai!</td>
+        </tr>
+        <tr>
+          <td><strong>Quality Checked</strong><br/>(<code>serviceBadges</code> preset #5)</td>
+          <td><code>PoliciesSection</code> (Step 6) — Default OFF</td>
+          <td><code>product_policies.service_badges</code></td>
+          <td>PDP BuyBox falls into fallback icon = <strong><code>Truck</code> (Delivery Van)</strong>!</td>
+          <td><span class="pill p-bad">WRONG ICON</span> Quality badge par delivery truck dikhta hai!</td>
+        </tr>
+        <tr>
+          <td><strong>Return Policy Override</strong><br/>(e.g. <code>7 Days Return &amp; Exchange</code>, <code>No Return</code>)</td>
+          <td><code>PoliciesSection</code> (Step 6)</td>
+          <td><code>product_policies.return_policy</code> + <code>returnPolicy</code></td>
+          <td>PDP Trust Bar sirf tab dikhata hai jab <code>serviceBadges</code> empty ho! Product Info accordion dikhata hai.</td>
+          <td><span class="pill p-warn">HIDDEN IN TRUST BAR</span> Trust grid mein return policy reflect nahi hoti jab badges selected hon.</td>
+        </tr>
+        <tr>
+          <td><strong>Pincode / Delivery ETA Box</strong></td>
+          <td>N/A (Storefront Cart feature)</td>
+          <td>N/A</td>
+          <td><code>CartDeliveryInfo</code> Pincode input + <code>Check</code> button dummy hai (koi click handler / ETA logic nahi)!</td>
+          <td><span class="pill p-warn">NON-FUNCTIONAL</span> Button dabane par kuch nahi hota.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- 3. VISUAL COMPARISON -->
+  <section>
+    <h2>3. Visual Comparison: Current vs Improved Storefront Trust Bar</h2>
+    <div class="cols-2">
+      <div class="card">
+        <h3>❌ Abhi Storefront par Kaisa Dikhta Hai (Default New Product)</h3>
+        <p>Default 2 badges (`Cash on Delivery`, `100% Original Product`) ke saath 3-col grid mein blank hole dikhta hai, aur `Quality Checked` par Truck icon aata hai:</p>
+        <div class="sim-box">
+          <div class="sim-grid">
+            <div class="sim-item">💵 <span>Cash on Delivery</span></div>
+            <div class="sim-item">🛡️ <span>100% Original Product</span></div>
+            <div class="sim-empty">(3rd Column Blank!)</div>
+          </div>
+          <div style="margin-top:10px;padding-top:10px;border-top:1px solid #e5e7eb;font-size:11.5px;color:#b91c1c;">
+            If all 5 selected: wraps into 2 uneven rows + 🚚 Truck shown next to "Quality Checked"!
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>✅ Improvement Ke Baad Kaisa Dikhega</h3>
+        <p>Clean balanced pills/grid with accurate icons, automatic Delivery highlight strip (`Free Delivery` / `Express 24h Dispatch`), Return badge alignment, aur Product Card badge:</p>
+        <div class="sim-box">
+          <div style="margin-bottom:10px;padding:7px 10px;border-radius:8px;background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;font-size:12px;font-weight:700;">
+            🚚 FREE DELIVERY Eligible • Dispatches within 24 hrs
+          </div>
+          <div class="sim-grid">
+            <div class="sim-item">💵 <span>Cash on Delivery</span></div>
+            <div class="sim-item">🔄 <span>7 Days Return &amp; Exchange</span></div>
+            <div class="sim-item">🛡️ <span>100% Original Product</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. SUGGESTIONS & ACTION PLAN -->
+  <section>
+    <h2>4. Recommendations &amp; Execution Plan (Approve to Implement)</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Phase</th>
+          <th>Where</th>
+          <th>Exact Improvements to Implement</th>
+          <th>User Value</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Phase 1: Admin Auto-Sync &amp; Live Trust Bar Preview</strong></td>
+          <td><code>e:\new-admin</code></td>
+          <td>
+            • Default new products to <strong>3 balanced badges</strong>: <code>['Free Delivery' or Return, 'Cash on Delivery', '100% Original Product']</code> (or include <code>Easy Exchange</code> so 3-col grid is never lopsided!).<br/>
+            • Auto-sync Step 5 &amp; Step 6: Toggling <strong>Free Delivery Eligible</strong> or selecting <code>Free Shipping</code> automatically adds/removes <code>'Free Delivery'</code> in <code>serviceBadges</code>.<br/>
+            • Guard Return conflict: Selecting <code>No Return / Final Sale</code> automatically warns / removes <code>Easy Exchange</code>.<br/>
+            • Add <strong>Custom Badge Input</strong> + <strong>Exact 3-Col Trust Bar Preview</strong> inside <code>PoliciesSection</code> &amp; <code>StorefrontLivePreview</code> (supporting <code>Express Dispatch</code> badge!).
+          </td>
+          <td><span class="pill p-ok">ZERO CONFUSION</span></td>
+        </tr>
+        <tr>
+          <td><strong>Phase 2: Storefront Icon, Grid, Delivery Strip &amp; Card Sync</strong></td>
+          <td><code>e:\frontend</code></td>
+          <td>
+            • Fix icon mapper in <code>ProductBuyBox</code>: add <code>BadgeCheck</code> for <code>Quality</code>, <code>Zap</code> for <code>Express/Fast</code>, <code>Award</code> for <code>Warranty</code>, <code>ShieldCheck</code> for <code>Original/Authentic</code>, <code>RotateCcw</code> for <code>Return/Exchange</code>, <code>Banknote</code> for <code>Cash/COD</code>, <code>Truck</code> strictly for <code>Delivery/Shipping</code>.<br/>
+            • Fix grid responsiveness: use balanced <code>grid-cols-2 sm:grid-cols-3</code> (when 4 items → <code>sm:grid-cols-2</code>, when 3 or 6 items → <code>sm:grid-cols-3</code>) so no awkward blank gap.<br/>
+            • Add <strong>Dynamic Delivery Strip</strong> above BuyBox CTAs: shows <strong>"Free Delivery on this item"</strong> (green) when <code>isFreeDelivery || shippingClass === 'Free Shipping' || badge includes 'Free Delivery'</code>, <strong>"Express 24h Dispatch"</strong> (amber) when <code>shippingClass === 'Express'</code>, and <strong>Heavy Parcel note</strong> when <code>Heavy Parcel</code>.<br/>
+            • Add subtle <strong>"Free Delivery"</strong> micro-pill on <code>ProductCard</code> when <code>isFreeDelivery === true</code>!
+          </td>
+          <td><span class="pill p-ok">100% PARITY</span></td>
+        </tr>
+        <tr>
+          <td><strong>Phase 3: Cart, Checkout &amp; Pincode Truthfulness</strong></td>
+          <td><code>e:\frontend</code><br/>(Optional Django)</td>
+          <td>
+            • Update Cart (<code>cart/page.tsx</code>, <code>CartOrderSummary</code>) &amp; Checkout (<code>CheckoutContent</code>) shipping fee rule cleanly: if ANY item (or total qty &gt; 1, or subtotal rule, or <code>isFreeDelivery === true</code>) qualifies for free shipping, set <code>shippingFee = 0</code> instead of falsely charging ₹50 on a "Free Delivery" product! (Fallback: single non-free item remains ₹50).<br/>
+            • Sync <code>CartDeliveryInfo</code> subtitle dynamically with real <code>shippingFee === 0</code> vs <code>₹50</code>, and wire the <strong>Pincode Checker</strong> button to validate 6-digit Indian pincode and display estimated delivery window (e.g. Jaipur/metro 2–3 days, other regions 4–6 days)!<br/>
+            • Fix Checkout banner (`CheckoutContent:837`) to show <code>EXPRESS DISPATCH</code> when any cart item has <code>shippingClass === 'Express'</code>.
+          </td>
+          <td><span class="pill p-bad">FIXES BILLING BUG</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+</body>
+</html>

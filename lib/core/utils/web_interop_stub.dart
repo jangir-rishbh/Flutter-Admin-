@@ -40,3 +40,5 @@ Future<WebCompressedRaw> compressImageViaBrowser(
 bool printHtmlInBrowser(String html) => false;
 
 void downloadTextInBrowser(String filename, String content, {String mimeType = 'text/csv;charset=utf-8;'}) {}
+
+void openUrlInBrowser(String url) {}

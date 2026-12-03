@@ -135,8 +135,36 @@ class _ShippingSectionState extends State<ShippingSection> {
                   if (v != null) {
                     setState(() {
                       form.shippingClass = v;
-                      if (v == 'Free Shipping') form.isFreeDelivery = true;
+                      if (v == 'Free Shipping') {
+                        form.isFreeDelivery = true;
+                        if (!form.serviceBadges.contains('Free Delivery')) {
+                          form.serviceBadges.insert(0, 'Free Delivery');
+                        }
+                      }
                     });
+                    widget.onChanged();
+                  }
+                },
+              ),
+            ),
+            SizedBox(
+              width: 190,
+              child: DropdownButtonFormField<String>(
+                key: ValueKey('pkg-type-${form.packageType}'),
+                isExpanded: true,
+                initialValue: ['Box', 'Polybag', 'Mailer', 'Carton'].contains(form.packageType)
+                    ? form.packageType
+                    : 'Box',
+                decoration: const InputDecoration(labelText: 'Package Type'),
+                items: const [
+                  DropdownMenuItem(value: 'Box', child: Text('Box Packaging')),
+                  DropdownMenuItem(value: 'Polybag', child: Text('Tamper-Proof Polybag')),
+                  DropdownMenuItem(value: 'Mailer', child: Text('Courier Mailer')),
+                  DropdownMenuItem(value: 'Carton', child: Text('Heavy Carton')),
+                ],
+                onChanged: (v) {
+                  if (v != null) {
+                    setState(() => form.packageType = v);
                     widget.onChanged();
                   }
                 },
@@ -146,7 +174,19 @@ class _ShippingSectionState extends State<ShippingSection> {
               label: const Text('Free Delivery Eligible'),
               selected: form.isFreeDelivery,
               onSelected: (v) {
-                setState(() => form.isFreeDelivery = v);
+                setState(() {
+                  form.isFreeDelivery = v;
+                  if (v) {
+                    if (!form.serviceBadges.contains('Free Delivery')) {
+                      form.serviceBadges.insert(0, 'Free Delivery');
+                    }
+                  } else {
+                    form.serviceBadges.remove('Free Delivery');
+                    if (form.shippingClass == 'Free Shipping') {
+                      form.shippingClass = 'Standard';
+                    }
+                  }
+                });
                 widget.onChanged();
               },
             ),

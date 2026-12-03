@@ -17,6 +17,9 @@ external JSBoolean? _mbPrintHtml(JSString html);
 @JS('__mbDownloadText')
 external void _mbDownloadText(JSString filename, JSString content, JSString mimeType);
 
+@JS('__mbOpenUrl')
+external void _mbOpenUrl(JSString url);
+
 Future<WebCompressedRaw> compressImageViaBrowser(
   Uint8List bytes,
   String filename, {
@@ -57,5 +60,11 @@ bool printHtmlInBrowser(String html) {
 void downloadTextInBrowser(String filename, String content, {String mimeType = 'text/csv;charset=utf-8;'}) {
   try {
     _mbDownloadText(filename.toJS, content.toJS, mimeType.toJS);
+  } catch (_) {}
+}
+
+void openUrlInBrowser(String url) {
+  try {
+    _mbOpenUrl(url.toJS);
   } catch (_) {}
 }
