@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ma Baba Store — Delivery Dates Audit &amp; Official Location-Wise Delivery Architecture</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --surface: #111827;
+      --card: #162033;
+      --border: #26334d;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --crit: #ef4444;
+      --purple: #a855f7;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      padding: 28px 20px 64px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #0c4a6e, #0f172a 62%, #1e1b4b);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 26px 28px;
+      margin-bottom: 24px;
+    }
+    .hero h1 { margin: 0 0 8px; font-size: 24px; color: #fff; }
+    .hero p { margin: 0; color: #cbd5e1; font-size: 14px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
+      gap: 12px;
+      margin-top: 18px;
+    }
+    .stat {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+    .stat .num { font-size: 21px; font-weight: 800; color: #fff; }
+    .stat .lbl { font-size: 12px; color: var(--muted); }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px 24px;
+      margin-bottom: 22px;
+    }
+    .section h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 10px;
+    }
+    .pill {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+    .crit { background: rgba(239, 68, 68, 0.16); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+    .warn { background: rgba(245, 158, 11, 0.16); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.4); }
+    .ok { background: rgba(34, 197, 94, 0.16); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.4); }
+    .info { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .purple { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.45); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(360px, 1fr)); gap: 14px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 17px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .card-title { font-weight: 700; font-size: 14.5px; color: #f8fafc; }
+    .path {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      color: #93c5fd;
+      background: rgba(30, 58, 138, 0.25);
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+    .card p, li { font-size: 13.5px; color: #cbd5e1; }
+    .card p { margin: 6px 0; }
+    ul { margin: 6px 0 0 18px; padding: 0; }
+    li { margin-bottom: 5px; }
+    .fix {
+      margin-top: 8px;
+      padding: 9px 12px;
+      border-radius: 8px;
+      background: rgba(34, 197, 94, 0.08);
+      border-left: 3px solid var(--ok);
+      font-size: 13px;
+      color: #dcfce7;
+    }
+    .warnbox {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(239, 68, 68, 0.1);
+      border-left: 3px solid var(--crit);
+      font-size: 13px;
+      color: #fee2e2;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 9px 11px;
+      text-align: left;
+      vertical-align: top;
+    }
+    th { background: #1a263e; color: #fff; font-weight: 700; }
+    tr:nth-child(even) td { background: rgba(255, 255, 255, 0.015); }
+    pre {
+      background: #090e1a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 13px;
+      overflow-x: auto;
+      font-size: 12px;
+      color: #e2e8f0;
+      margin: 8px 0 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="hero">
+      <h1>Delivery Date Flow Audit &amp; Official Location-Wise Delivery Plan</h1>
+      <p>Full verification of delivery dates across Product Page, Cart, Checkout, Order Confirmation, Customer Orders &amp; Track Pages, Order Creation API, Admin Product Form, and dedicated Admin Delivery &amp; Shipping Settings.</p>
+      <div class="stats">
+        <div class="stat"><div class="num" style="color:#fca5a5;">7 Mismatches</div><div class="lbl">Conflicting Hardcoded ETA Dates Across Pages</div></div>
+        <div class="stat"><div class="num" style="color:#fcd34d;">0 Zone Checks</div><div class="lbl">No Location / Pincode Serviceability Enforced</div></div>
+        <div class="stat"><div class="num" style="color:#7dd3fc;">New Section</div><div class="lbl">Dedicated Admin Delivery &amp; Zones Manager</div></div>
+        <div class="stat"><div class="num" style="color:#86efac;">Single Source</div><div class="lbl">One Authoritative ETA Formula Everywhere</div></div>
+      </div>
+    </div>
+
+    <!-- SECTION 1: CURRENT DELIVERY DATE AUDIT -->
+    <div class="section">
+      <h2><span class="pill crit">1. Delivery Date Audit</span> Har Screen par Abhi Kya Galat Show Ho Raha Hai</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Screen / Step</th>
+            <th>File &amp; Line</th>
+            <th>Current Delivery Date / Logic</th>
+            <th>Exact Problem Found</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Product Detail Page</strong></td>
+            <td><span class="path">ProductBuyBox/index.tsx:400-426</span></td>
+            <td>Sirf <code>Free Delivery Eligible</code> ya <code>Express 24h Dispatch</code> pill.</td>
+            <td><span class="pill crit">Missing</span> Customer apna pincode/city daal kar check hi nahi kar sakta ki delivery hogi ya nahi aur kab aayegi.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Cart Page</strong></td>
+            <td><span class="path">CartDeliveryInfo/index.tsx:24-46, 132</span></td>
+            <td>Metro regex <code>/^(11|40|56|60|70|50)/</code> -> 2–3 days, baaki -> 4–5 days. Static text: <code>Estimated 3–5 business days</code>.</td>
+            <td><span class="pill crit">Fake Check</span> Backend API call nahi hoti! Kisi bhi 6-digit Indian pincode (e.g. Jaipur ya remote village) ko hamesha <code>"Delivery available"</code> dikha deta hai.</td>
+          </tr>
+          <tr>
+            <td><strong>3. Checkout Page</strong></td>
+            <td><span class="path">CheckoutContent/index.tsx:113-118, 950</span></td>
+            <td>Hardcoded <code>today + 4 days</code> (fixed!).</td>
+            <td><span class="pill warn">Wrong Date</span> Express product par bhi <code>+4 days</code> dikhta hai, aur customer ka address (Jaipur/unserviceable) validate nahi hota! Order create ho jata hai.</td>
+          </tr>
+          <tr>
+            <td><strong>4. Order Confirmation Popup</strong></td>
+            <td><span class="path">OrderPlacedSuccess/index.tsx:86-125</span></td>
+            <td>Sirf <code>"We'll notify you when your order ships"</code> — koi delivery date ya address summary nahi!</td>
+            <td><span class="pill warn">Missing</span> Order place hone ke turant baad customer ko Expected Delivery Date aur Delivery City/Pincode dikhna chahiye.</td>
+          </tr>
+          <tr>
+            <td><strong>5. Customer Orders Card</strong></td>
+            <td><span class="path">OrderCard/index.tsx:31-38, 318-341</span></td>
+            <td>Agar shipment nahi hai to <code>createdAt + 5 days</code>. Agar courier/AWB save hai to sirf AWB line dikhti hai.</td>
+            <td><span class="pill crit">2 Bugs</span> 1) Checkout ne <code>+4 days</code> dikhaya tha aur Orders card ne <code>+5 days</code>!<br/>2) Courier save hone ke baad <code>estimatedDelivery</code> hide ho jata hai (`carrier ? AWB : ETA` branch ki wajah se)!</td>
+          </tr>
+          <tr>
+            <td><strong>6. Customer Track Page</strong></td>
+            <td><span class="path">orders/[id]/track/page.tsx:259, 382</span></td>
+            <td><code>order.shipment?.estimatedDelivery || getExpectedDelivery(order.createdAt)</code> (<code>+5 days</code>).</td>
+            <td><span class="pill warn">Format Bug</span> Admin date picker se ISO <code>"2026-12-08"</code> save hone par raw <code>2026-12-08</code> print hota hai (<code>formatDate</code> use nahi hua). Delivered orders par exact delivery date pill nahi dikhti.</td>
+          </tr>
+          <tr>
+            <td><strong>7. Admin Product Form &amp; DB</strong></td>
+            <td><span class="path">shipping_dimensions_section.dart</span><br/><span class="path">routes/products/models.py:140</span></td>
+            <td><code>ProductShipping</code> mein sirf weight, dimensions, <code>shipping_class</code>, <code>package_type</code>, <code>fragile</code> hai.</td>
+            <td><span class="pill info">Gap</span> Product add karte waqt dispatch handling days (same-day vs 2–3 days made-to-order) aur product-level COD eligibility set karne ka field nahi hai.</td>
+          </tr>
+          <tr>
+            <td><strong>8. Admin Settings Stub</strong></td>
+            <td><span class="path">simple_pages.dart:216</span></td>
+            <td><code>Shipping &amp; Delivery Rules</code> card click par sirf toast aata hai.</td>
+            <td><span class="pill crit">Not Implemented</span> Koi location zone, pincode whitelist/blacklist, courier fee, ya COD location rule backend table nahi hai.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SECTION 2: ADMIN PANEL DEDICATED SECTION -->
+    <div class="section">
+      <h2><span class="pill info">2. Admin Panel Architecture</span> Dedicated "Delivery &amp; Shipping" Section (Separate Page Required)</h2>
+      <p><strong>Recommendation:</strong> Haan — isko global Settings ke chhote card ke bajaye sidebar mein apna <strong>alag dedicated section</strong> (<code>Delivery &amp; Shipping</code> -> route <code>/delivery-settings</code>) hona chahiye (saath hi Settings page ka card isi par navigate kare).</p>
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Tab 1: Global Shipping &amp; Cutoff Rules (<code>shipping_settings</code>)</span>
+            <span class="pill ok">Singleton DB Table</span>
+          </div>
+          <ul>
+            <li><strong>Serviceability Mode Switch:</strong>
+              <ul>
+                <li><strong>Whitelist Mode (Strict Zones Only):</strong> Sirf Admin ke add kiye gaye Pincodes / Cities / States par order confirm hoga. Agar Jaipur list mein nahi hai to customer ko warning dikhegi aur order block hoga!</li>
+                <li><strong>Pan-India Mode (All Except Blocked):</strong> Poora India allowed, sirf blocked pincodes/zones par order rokega.</li>
+              </ul>
+            </li>
+            <li><strong>Dispatch Hub (Origin):</strong> Warehouse City, State &amp; Origin Pincode (e.g. Jodhpur `342001`).</li>
+            <li><strong>Same-Day Cutoff Time:</strong> e.g. <code>04:00 PM IST</code> — 4 PM se pehle orders same day process; baad ke orders +1 dispatch day!</li>
+            <li><strong>Global Fee Rules:</strong> Base Shipping Charge (e.g. ₹50), Free Delivery Minimum Cart Value (e.g. ₹999) YA Minimum Qty (`>= 2` items), Global Express Priority option.</li>
+            <li><strong>Global COD Controls:</strong> Enable COD (On/Off), Max COD Order Limit (e.g. ₹5,000), COD Handling Fee (₹0 default).</li>
+            <li><strong>Custom Unserviceable Warning Text:</strong> e.g. <em>"Sorry, we currently do not deliver to {city} ({pincode}). Please choose another serviceable address."</em></li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Tab 2: Location &amp; Pincode Zones (<code>delivery_zones</code>)</span>
+            <span class="pill purple">Location-Wise Rules</span>
+          </div>
+          <ul>
+            <li><strong>Zone Create / Edit / Toggle Active:</strong> e.g. <em>Local Hub</em>, <em>Rajasthan Selected Cities</em>, <em>Delhi NCR Metro</em>, <em>Mumbai Metro</em>.</li>
+            <li><strong>Flexible Matching Levels (Priority Order):</strong>
+              <ol style="margin:4px 0 4px 18px;">
+                <li><strong>Exact Pincodes:</strong> e.g. <code>302001, 302002, 110001</code></li>
+                <li><strong>Pincode Prefix:</strong> e.g. <code>342, 110, 400</code> (poora city/district cluster cover karne ke liye!)</li>
+                <li><strong>City + State Match:</strong> e.g. State = <code>Rajasthan</code>, City = <code>Jodhpur, Udaipur, Kota</code></li>
+                <li><strong>Full State Match:</strong> e.g. <code>Delhi</code>, <code>Maharashtra</code></li>
+              </ol>
+            </li>
+            <li><strong>Per-Zone Settings:</strong>
+              <ul>
+                <li><code>Status</code>: Serviceable (Deliver Here) vs Blocked (Do Not Deliver)</li>
+                <li><code>Transit SLA</code>: Min Days &amp; Max Days (e.g. <code>1–2 Days</code> local, <code>2–4 Days</code> metro, <code>4–6 Days</code> rest)</li>
+                <li><code>Shipping Fee Override</code> &amp; <code>Free Delivery Threshold Override</code></li>
+                <li><code>COD Allowed?</code> &amp; <code>Express Dispatch Allowed?</code></li>
+              </ul>
+            </li>
+            <li><strong>Built-in Pincode Simulator:</strong> Admin screen par hi ek <em>"Test Any Pincode / City"</em> input box jisse admin turant test kar sake ki Jaipur `302001` ya Delhi `110001` par customer ko kya ETA, fee, COD status aur warning dikhegi!</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 3: PRODUCT ADD / EDIT FORM -->
+    <div class="section">
+      <h2><span class="pill info">3. Product Add / Edit Form</span> Delivery Date Ke Liye Product Mein Kya Fields Honge</h2>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Update <code>Shipping &amp; Dimensions</code> Section + <code>product_shipping</code> Table</span>
+          <span class="path">new-admin/.../shipping_dimensions_section.dart · django-backend/routes/products/models.py</span>
+        </div>
+        <ul>
+          <li><strong>Dispatch Processing Time (<code>dispatch_days</code>):</strong> Dropdown — <code>0 Days (Same-day / Next-day before cutoff)</code>, <code>1 Day (Standard Dispatch)</code>, <code>2–3 Days (Pre-pack / Boutique)</code>, <code>5–7 Days (Made-to-Order)</code>.</li>
+          <li><strong>Shipping Class (<code>shipping_class</code> — Existing, Enhanced):</strong>
+            <ul>
+              <li><code>Standard</code> — Zone SLA + Product <code>dispatch_days</code></li>
+              <li><code>Express</code> — Cuts transit SLA (e.g. 1 day faster where Express allowed) &amp; priority dispatch</li>
+              <li><code>Free Shipping</code> — Always ₹0 delivery regardless of qty/threshold</li>
+              <li><code>Heavy Parcel</code> — Adds configured extra transit day(s) if applicable</li>
+            </ul>
+          </li>
+          <li><strong>Cash on Delivery Eligible (<code>cod_eligible</code>):</strong> Toggle switch (Default: <code>ON</code>). High-value / bespoke items par Admin is product ke liye COD band kar sakta hai.</li>
+          <li><strong>Customer Delivery Promise Note (<code>delivery_note</code> Optional):</strong> Short public badge/note e.g. <em>"Usually dispatches within 24 hrs"</em>.</li>
+          <li><strong>Live Calculated ETA Preview Card (Inside Product Form):</strong> Form mein Admin ko real-time preview dikhega: <em>"Local Zone ETA: 2–3 days • Metro ETA: 3–4 days • Rest Zones: 5–6 days (based on Dispatch Days + Zones)"</em>.</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- SECTION 4: JAIPUR LOCATION BLOCKING & REAL-TIME WARNING FLOW -->
+    <div class="section">
+      <h2><span class="pill ok">4. Official Location Check Flow</span> Jaipur Example: Kaise Check Hoga aur Order Kaise Rokega</h2>
+      <p>Suppose Admin ne <strong>Whitelist Mode</strong> on kiya aur Jodhpur (`342xxx`), Delhi (`110xxx`), Mumbai (`400xxx`) add kiye — lekin <strong>Jaipur (`302001`) add nahi kiya</strong> (ya Blocked mark kiya):</p>
+      <table>
+        <thead>
+          <tr><th>Customer Action</th><th>Live Check Triggered</th><th>UI Warning &amp; Enforcement</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>1. Product Page / Cart</strong></td>
+            <td>Customer types <code>302001</code> &rarr; <code>POST /api/delivery/check</code></td>
+            <td>Red warning card: <strong>"Delivery not available for Pincode 302001 (Jaipur)."</strong> Cart/Buy check shows unavailable clearly.</td>
+          </tr>
+          <tr>
+            <td><strong>2. Address Fill (<code>AddressForm</code>)</strong></td>
+            <td>Jaise hi 6-digit Pincode <code>302001</code> ya City <code>Jaipur</code> fill hota hai (or GPS Use My Location se aata hai), debounced API call chalti hai.</td>
+            <td>Pincode field ke bilkul neeche instant warning banner:<br/><strong>"⚠ We currently do not deliver to Jaipur (302001). Orders cannot be placed for this location."</strong> (Other serviceable cities par green badge + exact ETA dates &amp; COD status dikhta hai!)</td>
+          </tr>
+          <tr>
+            <td><strong>3. Checkout Page (<code>CheckoutContent</code>)</strong></td>
+            <td>Selected address change hote hi <code>POST /api/delivery/check</code> run hota hai with <code>pincode, city, state, items, subtotal</code>.</td>
+            <td>Agar address unserviceable hai (Jaipur):
+              <ul>
+                <li>Address Card par <strong>Red Non-Deliverable Alert</strong> dikhta hai.</li>
+                <li><code>Continue to Payment</code>, <code>Place COD Order</code>, aur <code>Pay with Razorpay</code> buttons <strong>DISABLE</strong> ho jate hain!</li>
+              </ul>
+            </td>
+          </tr>
+          <tr>
+            <td><strong>4. Backend Hard Guard (Razorpay + Order Create)</strong></td>
+            <td><code>CreateRazorpayOrderView</code> aur <code>OrderCreateView.post</code> server-side par order/payment create karne se pehle same Delivery Engine call karte hain.</td>
+            <td><div class="warnbox"><strong>Razorpay payment initiate hone se PEHLE aur COD order create hone se PEHLE</strong> server <code>400 Bad Request</code> (<code>code: "LOCATION_NOT_SERVICEABLE"</code>) return karega — taaki koi direct API call karke bhi unserviceable Jaipur order place na kar paaye aur kisi customer ka paisa bhi na kate!</div></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- SECTION 5: SINGLE SOURCE OF TRUTH ETA FORMULA -->
+    <div class="section">
+      <h2><span class="pill purple">5. Unified Delivery Date Formula</span> Sab Jagah Exact Same Date Kaise Aayegi</h2>
+      <pre>Single Backend Engine: utils/delivery_engine.py -> evaluate_delivery(address, items, subtotal)
+  1. Match Delivery Zone by Priority: Exact Pincode -> Pincode Prefix -> City+State -> State
+  2. Check Global Mode ('whitelist' vs 'pan_india') -> returns serviceable: true/false
+  3. Compute Cutoff Shift: If current IST hour >= dispatch_cutoff_hour -> +1 day
+  4. Max Dispatch Days across cart items: max(product.shipping.dispatch_days)
+  5. Zone Transit Days: [zone.min_days, zone.max_days] (Express class trims -1 day, min 1)
+  6. Compute Dates (skipping Sunday if configured):
+     - min_eta_date = today + cutoff_shift + dispatch_days + min_transit_days
+     - max_eta_date = today + cutoff_shift + dispatch_days + max_transit_days
+  7. Persist on Order Creation inside orders.shipment:
+     - estimatedDelivery = max_eta_date.strftime("%Y-%m-%d")
+     - estimatedDeliveryStart = min_eta_date.strftime("%Y-%m-%d")
+     - estimatedDeliveryRange = "Fri, 05 Dec – Sun, 07 Dec"
+     - zoneName, serviceablePincode, shippingFee</pre>
+      <div class="fix"><strong>Result Across Every Page:</strong>
+        <ul>
+          <li><strong>Checkout Page:</strong> Live API returned <code>estimatedDeliveryRange</code> (e.g. <em>Sat, 6 Dec – Mon, 8 Dec</em>) dikhta hai — hardcoded <code>+4 days</code> khatam!</li>
+          <li><strong>Order Confirmation Modal (<code>OrderPlacedSuccess</code>):</strong> Server returned order se exact <strong>Expected Delivery Date + Address City/Pincode</strong> dikhta hai!</li>
+          <li><strong>Customer <code>/orders</code> Card (<code>OrderCard</code>):</strong> Saved <code>order.shipment.estimatedDeliveryRange</code> / formatted <code>estimatedDelivery</code> dikhta hai — aur courier assign hone ke baad bhi AWB ke saath ETA dikhana band nahi hoga!</li>
+          <li><strong>Customer <code>/orders/[id]/track</code> Page:</strong> Same formatted <code>estimatedDeliveryRange</code> / <code>formatDate(estimatedDelivery)</code> dikhta hai, aur Delivered orders par exact Delivered timestamp dikhega!</li>
+          <li><strong>Admin Order Detail:</strong> Same computed ETA default populated rehti hai (aur Admin chahe to Date Picker se update kar sakta hai jo immediately customer ko reflect hota hai)!</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- SECTION 6: PHASED EXECUTION PLAN -->
+    <div class="section">
+      <h2><span class="pill ok">6. Phased Implementation Plan</span> Execution Sequence</h2>
+      <table>
+        <thead>
+          <tr><th>Phase</th><th>Components / Files</th><th>Deliverables</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Phase 1</strong><br/>DB Schema &amp; Official Delivery Engine</td>
+            <td><code>db/models</code> (PostgreSQL/SQLite tables)<br/><code>utils/delivery_engine.py</code><br/><code>routes/delivery/views.py</code></td>
+            <td>Create <code>shipping_settings</code>, <code>delivery_zones</code> tables &amp; extend <code>product_shipping</code> (`dispatch_days`, `cod_eligible`, `delivery_note`); build unified `evaluate_delivery()` engine + public API <code>/api/delivery/check</code> (cached in Redis!).</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 2</strong><br/>Checkout, Razorpay &amp; Order Create Enforcement</td>
+            <td><code>routes/orders/views.py</code><br/><code>routes/payments/views.py</code><br/><code>routes/admin/products/views.py</code><br/><code>utils/product_helpers.py</code></td>
+            <td>Enforce location serviceability, zone shipping fee &amp; COD rules in `CreateRazorpayOrderView` + `OrderCreateView`; save initial `estimatedDelivery`, `estimatedDeliveryRange`, `zoneName` into `order.shipment`; expose `dispatchDays` &amp; `codEligible` on product APIs.</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 3</strong><br/>Admin Delivery Section &amp; Product Form</td>
+            <td><code>new-admin/lib/features/delivery/...</code><br/><code>new-admin/lib/shared/widgets/admin_shell.dart</code><br/><code>new-admin/.../shipping_dimensions_section.dart</code></td>
+            <td>Add dedicated sidebar section <strong>Delivery &amp; Shipping</strong> (`/delivery-settings`) with Global Rules tab, Delivery Zones CRUD table, and Live Pincode Tester; add `Dispatch Days`, `COD Eligible`, &amp; `ETA Preview` in Product Form; update Settings card route.</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 4</strong><br/>Storefront PDP, Cart, Address, Checkout, Confirmation &amp; Track Fixes</td>
+            <td><code>ProductBuyBox</code>, <code>CartDeliveryInfo</code><br/><code>AddressForm</code>, <code>CheckoutContent</code><br/><code>OrderPlacedSuccess</code>, <code>OrderCard</code>, <code>track/page.tsx</code></td>
+            <td>Add live pincode/location checker on PDP &amp; Cart; instant unserviceable warning (e.g. Jaipur) in Address Form; block unserviceable orders on Checkout with red banner; show Official ETA everywhere (Checkout, Confirmation modal, Order Card even after AWB dispatch, and Track page formatted cleanly).</td>
+          </tr>
+          <tr>
+            <td><strong>Phase 5</strong><br/>Full Verification</td>
+            <td>Django E2E + Next.js <code>tsc</code> + Flutter Test/Build</td>
+            <td>Verify Whitelist blocking (Jaipur 302001 blocked on Check, Razorpay pre-check, OrderCreate; allowed city confirms order with unified ETA matching across all pages), Redis cache invalidation, `tsc --noEmit`, `flutter test`, and `flutter build web --release`.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</body>
+</html>

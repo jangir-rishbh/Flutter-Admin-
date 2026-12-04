@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../../core/theme/app_theme.dart';
 import '../product_form_state.dart';
 
 class ShippingSection extends StatefulWidget {
@@ -16,6 +17,7 @@ class _ShippingSectionState extends State<ShippingSection> {
   late final TextEditingController _lengthCtrl;
   late final TextEditingController _widthCtrl;
   late final TextEditingController _heightCtrl;
+  late final TextEditingController _deliveryNoteCtrl;
 
   @override
   void initState() {
@@ -24,6 +26,7 @@ class _ShippingSectionState extends State<ShippingSection> {
     _lengthCtrl = TextEditingController(text: widget.form.length);
     _widthCtrl = TextEditingController(text: widget.form.width);
     _heightCtrl = TextEditingController(text: widget.form.height);
+    _deliveryNoteCtrl = TextEditingController(text: widget.form.deliveryNote);
   }
 
   @override
@@ -33,6 +36,7 @@ class _ShippingSectionState extends State<ShippingSection> {
     if (_lengthCtrl.text != widget.form.length) _lengthCtrl.text = widget.form.length;
     if (_widthCtrl.text != widget.form.width) _widthCtrl.text = widget.form.width;
     if (_heightCtrl.text != widget.form.height) _heightCtrl.text = widget.form.height;
+    if (_deliveryNoteCtrl.text != widget.form.deliveryNote) _deliveryNoteCtrl.text = widget.form.deliveryNote;
   }
 
   @override
@@ -41,6 +45,7 @@ class _ShippingSectionState extends State<ShippingSection> {
     _lengthCtrl.dispose();
     _widthCtrl.dispose();
     _heightCtrl.dispose();
+    _deliveryNoteCtrl.dispose();
     super.dispose();
   }
 
@@ -198,7 +203,84 @@ class _ShippingSectionState extends State<ShippingSection> {
                 widget.onChanged();
               },
             ),
+            FilterChip(
+              label: const Text('COD Eligible'),
+              selected: form.codEligible,
+              onSelected: (v) {
+                setState(() => form.codEligible = v);
+                widget.onChanged();
+              },
+            ),
           ],
+        ),
+        const SizedBox(height: 14),
+        Wrap(
+          spacing: 14,
+          runSpacing: 12,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            SizedBox(
+              width: 240,
+              child: DropdownButtonFormField<int>(
+                key: ValueKey('disp-days-${form.dispatchDays}'),
+                isExpanded: true,
+                initialValue: [0, 1, 2, 3, 5].contains(form.dispatchDays) ? form.dispatchDays : 0,
+                decoration: const InputDecoration(labelText: 'Dispatch Time (Added to Zone ETA)'),
+                items: const [
+                  DropdownMenuItem(value: 0, child: Text('Same / Next Day Dispatch (+0d)', overflow: TextOverflow.ellipsis)),
+                  DropdownMenuItem(value: 1, child: Text('1 Day Handling (+1d)', overflow: TextOverflow.ellipsis)),
+                  DropdownMenuItem(value: 2, child: Text('2 Days Handling (+2d)', overflow: TextOverflow.ellipsis)),
+                  DropdownMenuItem(value: 3, child: Text('3 Days Made-to-Order (+3d)', overflow: TextOverflow.ellipsis)),
+                  DropdownMenuItem(value: 5, child: Text('5 Days Custom Tailoring (+5d)', overflow: TextOverflow.ellipsis)),
+                ],
+                onChanged: (v) {
+                  if (v != null) {
+                    setState(() => form.dispatchDays = v);
+                    widget.onChanged();
+                  }
+                },
+              ),
+            ),
+            SizedBox(
+              width: 300,
+              child: TextField(
+                controller: _deliveryNoteCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Public Delivery Promise Note (Optional)',
+                  hintText: 'e.g. Dispatched within 24 hrs',
+                ),
+                onChanged: (v) {
+                  form.deliveryNote = v;
+                  widget.onChanged();
+                },
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Builder(
+          builder: (context) {
+            final c = context.colors;
+            final cls = form.shippingClass.toLowerCase();
+            final exprTrim = cls == 'express' ? -1 : (cls == 'heavy parcel' ? 1 : 0);
+            final metroMin = (2 + exprTrim + form.dispatchDays).clamp(1, 30);
+            final metroMax = (3 + exprTrim + form.dispatchDays).clamp(metroMin, 30);
+            final stdMin = (3 + exprTrim + form.dispatchDays).clamp(1, 30);
+            final stdMax = (5 + exprTrim + form.dispatchDays).clamp(stdMin, 30);
+            return Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: c.surfaceSubtle,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: c.border),
+              ),
+              child: Text(
+                'Calculated Delivery Preview: Metro Zones $metroMin–$metroMax days • Standard Zones $stdMin–$stdMax days • ${form.codEligible ? 'COD Eligible' : 'Prepaid Only'}',
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: c.textSecondary),
+              ),
+            );
+          },
         ),
       ],
     );

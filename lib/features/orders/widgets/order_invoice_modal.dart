@@ -47,8 +47,16 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
     final addrLine = _h('${addr['address_line1'] ?? ''} ${addr['address_line2'] ?? ''}'.trim());
     final cityStatePin = _h('${addr['city'] ?? ''}, ${addr['state'] ?? ''} - ${addr['pincode'] ?? ''}');
     final totalAmt = (o['totalAmount'] as num?) ?? 0;
-    final payMethod = _h((o['paymentMethod'] ?? 'Prepaid').toString().toUpperCase());
-    final payStatus = _h((o['paymentStatus'] ?? 'Pending').toString());
+    final totalRefunded = (o['totalRefunded'] as num?)?.toDouble() ?? 0.0;
+    final payMethodRaw = (o['paymentMethod'] ?? 'Prepaid').toString();
+    final payStatusRaw = (o['paymentStatus'] ?? 'Pending').toString();
+    final payMethod = _h(payMethodRaw.toUpperCase());
+    final payStatus = _h(payStatusRaw);
+    final isCodCollect = payMethodRaw.toLowerCase() == 'cod' && payStatusRaw.toLowerCase() == 'pending';
+    final labelPayBadge = isCodCollect ? 'COD • COLLECT CASH' : 'PREPAID • DO NOT COLLECT';
+    final labelAmountText = isCodCollect
+        ? 'COD Collect: ${_h(AppConfig.formatInr(totalAmt))}'
+        : 'Declared Value: ${_h(AppConfig.formatInr(totalAmt))}';
 
     if (_isLabel) {
       final totalQty = items.fold<int>(0, (sum, raw) => sum + (((raw as Map)['quantity'] as num?)?.toInt() ?? 1));
@@ -76,7 +84,7 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
         <div style="font-weight:900;font-size:15px;">MA BABA CLOTH STORE</div>
         <div style="font-size:11px;color:#4B5563;">Order: $orderNo</div>
       </div>
-      <div class="badge">$payMethod</div>
+      <div class="badge">$labelPayBadge</div>
     </div>
     <div class="sec-title">SHIP TO:</div>
     <div class="addr">
@@ -88,7 +96,7 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
     <div class="meta">
       <div><strong>Carrier:</strong> ${_h(ship['carrier'] ?? 'Standard Courier')}</div>
       <div><strong>AWB / Tracking:</strong> ${_h(ship['trackingNumber'] ?? 'Pending Dispatch')}</div>
-      <div><strong>Items:</strong> ${items.length} line(s) ($totalQty qty) &bull; <strong>Amount:</strong> ${_h(AppConfig.formatInr(totalAmt))}</div>
+      <div><strong>Items:</strong> ${items.length} line(s) ($totalQty qty) &bull; <strong>$labelAmountText</strong></div>
     </div>
   </div>
 </body>
@@ -99,11 +107,13 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
       final it = raw as Map;
       final qty = (it['quantity'] as num?)?.toInt() ?? 1;
       final lineTotal = (it['lineTotal'] as num?) ?? 0;
+      final rawColor = (it['selectedColor'] ?? '').toString().trim();
+      final colorLabel = (rawColor.isNotEmpty && rawColor != 'Default') ? ' &bull; Color: ${_h(rawColor)}' : '';
       return '''
 <tr>
   <td style="padding:8px;border-bottom:1px solid #E5E7EB;">
     <strong>${_h(it['title'] ?? '')}</strong><br/>
-    <span style="font-size:11px;color:#6B7280;">Size: ${_h(it['selectedSize'] ?? '-')} &bull; Color: ${_h(it['selectedColor'] ?? '-')}</span>
+    <span style="font-size:11px;color:#6B7280;">Size: ${_h(it['selectedSize'] ?? '-')}$colorLabel</span>
   </td>
   <td style="padding:8px;border-bottom:1px solid #E5E7EB;text-align:center;">$qty</td>
   <td style="padding:8px;border-bottom:1px solid #E5E7EB;text-align:right;font-weight:700;">${_h(AppConfig.formatInr(lineTotal))}</td>
@@ -114,6 +124,7 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
         items.fold<double>(0, (sum, raw) => sum + (((raw as Map)['lineTotal'] as num?)?.toDouble() ?? 0));
     final shippingAmt = (o['shippingFee'] as num?)?.toDouble() ??
         (totalAmt > subtotalAmt ? (totalAmt - subtotalAmt).toDouble() : 0.0);
+    final codAmt = (o['codFee'] as num?)?.toDouble() ?? 0.0;
     final taxableBase = subtotalAmt / 1.05;
     final gstAmt = subtotalAmt - taxableBase;
 
@@ -138,7 +149,7 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
     <div>
       <div style="font-size:20px;font-weight:900;">TAX INVOICE</div>
       <div style="font-size:13px;font-weight:700;margin-top:4px;">Ma Baba Cloth Store</div>
-      <div style="font-size:11.5px;color:#4B5563;">GSTIN: 08AABCM1234F1Z8 &bull; support@mababacloth.com</div>
+      <div style="font-size:11.5px;color:#4B5563;">GSTIN: 08AABCM1234F1Z8 &bull; support@mababaclothing.com</div>
     </div>
     <div style="text-align:right;font-size:12.5px;">
       <div><strong>Invoice / Order:</strong> $orderNo</div>
@@ -176,9 +187,11 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
   <div class="totals">
     <div><span>Items Subtotal</span><span>${_h(AppConfig.formatInr(subtotalAmt))}</span></div>
     <div><span>Delivery Fee</span><span>${shippingAmt > 0 ? _h(AppConfig.formatInr(shippingAmt)) : 'FREE'}</span></div>
+    ${codAmt > 0 ? '<div><span>COD Handling Fee</span><span>${_h(AppConfig.formatInr(codAmt))}</span></div>' : ''}
     <div><span>Taxable Value (Excl. 5% GST)</span><span>${_h(AppConfig.formatInr(taxableBase))}</span></div>
     <div><span>CGST + SGST (5% Incl.)</span><span>${_h(AppConfig.formatInr(gstAmt))}</span></div>
     <div class="grand"><span>Grand Total</span><span>${_h(AppConfig.formatInr(totalAmt))}</span></div>
+    ${totalRefunded > 0 ? '<div style="color:#9333EA;font-weight:700;"><span>Refund Issued</span><span>- ${_h(AppConfig.formatInr(totalRefunded))}</span></div>' : ''}
   </div>
   <p style="margin-top:26px;font-size:11px;color:#6B7280;text-align:center;">Thank you for shopping with Ma Baba Cloth Store. This is a computer-generated invoice.</p>
 </body>
@@ -255,8 +268,11 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
                               borderRadius: BorderRadius.circular(6),
                             ),
                             child: Text(
-                              (o['paymentMethod'] ?? 'Prepaid').toString().toUpperCase(),
-                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 12),
+                              ((o['paymentMethod'] ?? '').toString().toLowerCase() == 'cod' &&
+                                      (o['paymentStatus'] ?? '').toString().toLowerCase() == 'pending')
+                                  ? 'COD • COLLECT CASH'
+                                  : 'PREPAID • DO NOT COLLECT',
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 11),
                             ),
                           ),
                         ],
@@ -273,7 +289,11 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
                       Text('Carrier: ${ship['carrier'] ?? 'Standard Courier'} • Tracking: ${ship['trackingNumber'] ?? 'Pending Dispatch'}',
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                       const SizedBox(height: 4),
-                      Text('Items: ${items.length} line(s) • Total Payable: ${AppConfig.formatInr(totalAmt)}',
+                      Text(
+                          ((o['paymentMethod'] ?? '').toString().toLowerCase() == 'cod' &&
+                                  (o['paymentStatus'] ?? '').toString().toLowerCase() == 'pending')
+                              ? 'Items: ${items.length} line(s) • Collect COD: ${AppConfig.formatInr(totalAmt)}'
+                              : 'Items: ${items.length} line(s) • Declared Value (Prepaid): ${AppConfig.formatInr(totalAmt)}',
                           style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700)),
                     ],
                   )
@@ -289,7 +309,7 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
                               children: [
                                 const Text('TAX INVOICE', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900)),
                                 const Text('Ma Baba Cloth Store', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-                                Text('GSTIN: 08AABCM1234F1Z8 • support@mababacloth.com', style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
+                                Text('GSTIN: 08AABCM1234F1Z8 • support@mababaclothing.com', style: TextStyle(fontSize: 11.5, color: cs.onSurfaceVariant)),
                               ],
                             ),
                           ),
@@ -316,13 +336,18 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
                       const SizedBox(height: 16),
                       ...items.map((raw) {
                         final it = raw as Map;
+                        final col = (it['selectedColor'] ?? '').toString().trim();
+                        final meta = [
+                          if ((it['selectedSize'] ?? '').toString().isNotEmpty) '${it['selectedSize']}',
+                          if (col.isNotEmpty && col != 'Default') col,
+                        ].join(' / ');
                         return Container(
                           padding: const EdgeInsets.symmetric(vertical: 8),
                           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.5)))),
                           child: Row(
                             children: [
                               Expanded(
-                                child: Text('${it['title']} (${it['selectedSize']} / ${it['selectedColor']}) × ${it['quantity']}',
+                                child: Text('${it['title']}${meta.isNotEmpty ? ' ($meta)' : ''} × ${it['quantity']}',
                                     style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600)),
                               ),
                               Text(AppConfig.formatInr(it['lineTotal'] as num? ?? 0),
@@ -338,20 +363,41 @@ class _OrderInvoiceDialogState extends State<_OrderInvoiceDialog> {
                               items.fold<double>(0, (sum, raw) => sum + (((raw as Map)['lineTotal'] as num?)?.toDouble() ?? 0));
                           final shipFee = (o['shippingFee'] as num?)?.toDouble() ??
                               (totalAmt > sub ? (totalAmt - sub).toDouble() : 0.0);
+                          final codFee = (o['codFee'] as num?)?.toDouble() ?? 0.0;
+                          final refundedAmt = (o['totalRefunded'] as num?)?.toDouble() ?? 0.0;
+                          final taxBase = sub / 1.05;
+                          final gstVal = sub - taxBase;
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
+                              Text('Taxable Value (Excl. 5% GST): ${AppConfig.formatInr(taxBase)}',
+                                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                              Text('CGST + SGST (5% Incl.): ${AppConfig.formatInr(gstVal)}',
+                                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                              const SizedBox(height: 2),
                               Text('Items Subtotal: ${AppConfig.formatInr(sub)}',
                                   style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant)),
                               const SizedBox(height: 3),
                               Text('Delivery Fee: ${shipFee > 0 ? AppConfig.formatInr(shipFee) : 'FREE'}',
                                   style: TextStyle(fontSize: 12.5, color: shipFee > 0 ? cs.onSurfaceVariant : Colors.green.shade700, fontWeight: FontWeight.w600)),
+                              if (codFee > 0) ...[
+                                const SizedBox(height: 3),
+                                Text('COD Handling Fee: ${AppConfig.formatInr(codFee)}',
+                                    style: TextStyle(fontSize: 12.5, color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
+                              ],
                               const SizedBox(height: 6),
                               Text(
                                 'Grand Total (Incl. 5% GST): ${AppConfig.formatInr(totalAmt)}',
                                 textAlign: TextAlign.right,
                                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: cs.primary),
                               ),
+                              if (refundedAmt > 0) ...[
+                                const SizedBox(height: 4),
+                                Text(
+                                  'Refund Issued: - ${AppConfig.formatInr(refundedAmt)}',
+                                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: Color(0xFF9333EA)),
+                                ),
+                              ],
                             ],
                           );
                         },

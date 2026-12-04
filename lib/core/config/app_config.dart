@@ -116,4 +116,19 @@ class AppConfig {
       return iso.length > 10 ? iso.substring(0, 10) : iso;
     }
   }
+
+  static String formatDateTime(String? iso) {
+    if (iso == null || iso.isEmpty) return '—';
+    try {
+      final dt = DateTime.parse(iso).toLocal();
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      final h24 = dt.hour;
+      final ampm = h24 >= 12 ? 'PM' : 'AM';
+      final h12 = (h24 % 12 == 0) ? 12 : (h24 % 12);
+      final min = dt.minute.toString().padLeft(2, '0');
+      return '${dt.day.toString().padLeft(2, '0')} ${months[dt.month - 1]} ${dt.year}, $h12:$min $ampm';
+    } catch (_) {
+      return formatDate(iso);
+    }
+  }
 }

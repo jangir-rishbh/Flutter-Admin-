@@ -72,6 +72,9 @@ Map<String, dynamic> buildProductApiPayload({
       'packageType': root.packageType,
       'fragile': root.fragile,
       'isFreeDelivery': root.isFreeDelivery || root.shippingClass == 'Free Shipping',
+      'dispatchDays': root.dispatchDays,
+      'codEligible': root.codEligible,
+      if (root.deliveryNote.trim().isNotEmpty) 'deliveryNote': root.deliveryNote.trim(),
     },
     'policies': {
       'warrantyPeriod': root.warrantyPeriod,

@@ -175,6 +175,9 @@ List<ProductFormState> hydrateProductsFromJson(Map<String, dynamic> p) {
     packageType: pickProductStr([rawShipping['packageType'], rawShipping['package_type']], fallback: 'Box'),
     fragile: rawShipping['fragile'] == true,
     isFreeDelivery: isFree,
+    dispatchDays: (rawShipping['dispatchDays'] ?? rawShipping['dispatch_days'] as num?)?.toInt() ?? 0,
+    codEligible: rawShipping['codEligible'] != false && rawShipping['cod_eligible'] != false,
+    deliveryNote: pickProductStr([rawShipping['deliveryNote'], rawShipping['delivery_note']]),
     warrantyPeriod: pickProductStr([rawPolicies['warrantyPeriod'], rawPolicies['warranty_period']], fallback: 'No Warranty'),
     returnPolicy: pickProductStr([rawPolicies['returnPolicy'], rawPolicies['return_policy']], fallback: '7 Days Return & Exchange'),
     serviceBadges: badges.isNotEmpty

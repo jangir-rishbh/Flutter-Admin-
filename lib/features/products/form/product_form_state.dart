@@ -49,6 +49,9 @@ class ProductFormState {
   String packageType;
   bool fragile;
   bool isFreeDelivery;
+  int dispatchDays;
+  bool codEligible;
+  String deliveryNote;
 
   // Policies
   String warrantyPeriod;
@@ -107,6 +110,9 @@ class ProductFormState {
     this.packageType = 'Box',
     this.fragile = false,
     this.isFreeDelivery = false,
+    this.dispatchDays = 0,
+    this.codEligible = true,
+    this.deliveryNote = '',
     this.warrantyPeriod = 'No Warranty',
     this.returnPolicy = '7 Days Return & Exchange',
     List<String>? serviceBadges,
@@ -176,6 +182,9 @@ class ProductFormState {
       packageType: packageType,
       fragile: fragile,
       isFreeDelivery: isFreeDelivery,
+      dispatchDays: dispatchDays,
+      codEligible: codEligible,
+      deliveryNote: deliveryNote,
       warrantyPeriod: warrantyPeriod,
       returnPolicy: returnPolicy,
       serviceBadges: List<String>.from(serviceBadges),

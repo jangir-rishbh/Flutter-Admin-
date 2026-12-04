@@ -8,6 +8,7 @@ import '../../features/dashboard/dashboard_screen.dart';
 import '../../features/products/products_screen.dart';
 import '../../features/orders/orders_screen.dart';
 import '../../features/orders/order_detail_screen.dart';
+import '../../features/delivery/delivery_settings_screen.dart';
 import '../../features/users/users_screen.dart';
 import '../../features/users/user_detail_screen.dart';
 import '../../features/categories/categories_screen.dart';
@@ -55,6 +56,7 @@ final GoRouter appRouter = GoRouter(
           path: '/orders/:id',
           builder: (_, state) => OrderDetailScreen(orderId: state.pathParameters['id'] ?? ''),
         ),
+        GoRoute(path: '/delivery-settings', builder: (_, __) => const DeliverySettingsScreen()),
         GoRoute(path: '/users', builder: (_, __) => const UsersScreen()),
         GoRoute(
           path: '/users/:id',

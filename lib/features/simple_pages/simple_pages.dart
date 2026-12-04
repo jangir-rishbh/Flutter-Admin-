@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../core/theme/app_theme.dart';
 import '../../shared/widgets/admin_shell.dart';
 import '../../shared/widgets/horizontal_scroll_box.dart';
@@ -244,7 +245,13 @@ class SettingsScreen extends StatelessWidget {
                       child: Card(
                         child: InkWell(
                           borderRadius: BorderRadius.circular(14),
-                          onTap: () => showAppToast(context, '${s.$2} configuration panel'),
+                          onTap: () {
+                            if (s.$2 == 'Shipping & Delivery Rules') {
+                              context.go('/delivery-settings');
+                            } else {
+                              showAppToast(context, '${s.$2} configuration panel');
+                            }
+                          },
                           child: Padding(
                             padding: const EdgeInsets.all(18),
                             child: Row(
