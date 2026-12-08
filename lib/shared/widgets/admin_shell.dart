@@ -27,7 +27,7 @@ const List<NavItemConfig> adminNavItems = [
   NavItemConfig(label: 'Dashboard', route: '/', icon: Icons.dashboard_outlined, section: 'Overview'),
   NavItemConfig(label: 'Products', route: '/products', icon: Icons.inventory_2_outlined, section: 'Catalog'),
   NavItemConfig(label: 'Orders', route: '/orders', icon: Icons.shopping_bag_outlined, section: 'Sales'),
-  NavItemConfig(label: 'Delivery & Zones', route: '/delivery-settings', icon: Icons.local_shipping_outlined, section: 'Sales'),
+  NavItemConfig(label: 'Delivery Settings', route: '/delivery-settings', icon: Icons.local_shipping_outlined, section: 'Sales'),
   NavItemConfig(label: 'Users', route: '/users', icon: Icons.people_outline, section: 'Customers'),
   NavItemConfig(label: 'Categories', route: '/categories', icon: Icons.account_tree_outlined, section: 'Catalog'),
   NavItemConfig(label: 'Inventory', route: '/inventory', icon: Icons.warehouse_outlined, section: 'Catalog'),

@@ -4,7 +4,6 @@ import '../product_form_state.dart';
 import '../sections/basic_details_section.dart';
 import '../sections/description_specs_section.dart';
 import '../sections/media_slots_section.dart';
-import '../sections/policies_warranty_section.dart';
 import '../sections/pricing_inventory_section.dart';
 import '../sections/section_card_shell.dart';
 import '../sections/shipping_dimensions_section.dart';
@@ -95,8 +94,7 @@ class ProductDetailsBody extends StatelessWidget {
     '2. Pricing & Sizes',
     '3. Photos',
     '4. Specs & Care',
-    '5. Shipping',
-    '6. Policies',
+    '5. Net Weight',
   ];
 
   void _showMobilePreviewDialog(BuildContext context) {
@@ -137,13 +135,13 @@ class ProductDetailsBody extends StatelessWidget {
       controller: scrollController,
       cacheExtent: 700,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-      itemCount: 6,
+      itemCount: 5,
       itemBuilder: (context, index) {
         return Center(
           child: ConstrainedBox(
             constraints: BoxConstraints(maxWidth: maxWidth),
             child: Padding(
-              padding: EdgeInsets.only(bottom: index == 5 ? 24 : 18),
+              padding: EdgeInsets.only(bottom: index == 4 ? 24 : 18),
               child: KeepAliveSection(
                 key: ValueKey('sec-$index'),
                 child: Container(
@@ -306,24 +304,13 @@ class ProductDetailsBody extends StatelessWidget {
           ),
         );
       case 4:
-        return SectionCardShell(
-          stepNum: '5',
-          title: 'Shipping & Parcel Dimensions',
-          subtitle: 'Package weight, dimensions (L × W × H cm) & delivery rules',
-          icon: Icons.local_shipping_outlined,
-          child: ShippingSection(
-            form: root,
-            onChanged: onFieldChanged,
-          ),
-        );
-      case 5:
       default:
         return SectionCardShell(
-          stepNum: '6',
-          title: 'Warranty, Return Policy & Trust Badges',
-          subtitle: 'Customer protection presets and PDP service guarantees',
-          icon: Icons.verified_user_outlined,
-          child: PoliciesSection(
+          stepNum: '5',
+          title: 'Net Weight (gms)',
+          subtitle: 'Product net weight in grams',
+          icon: Icons.scale_outlined,
+          child: ShippingSection(
             form: root,
             onChanged: onFieldChanged,
           ),

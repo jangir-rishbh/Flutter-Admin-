@@ -55,7 +55,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
 
   final ValueNotifier<List<String>> _validationNotifier = ValueNotifier<List<String>>([]);
   final ScrollController _scrollCtrl = ScrollController();
-  final List<GlobalKey> _sectionKeys = List.generate(6, (_) => GlobalKey());
+  final List<GlobalKey> _sectionKeys = List.generate(5, (_) => GlobalKey());
 
   Timer? _draftTimer;
   Timer? _validationTimer;
@@ -402,7 +402,7 @@ class _ProductFormDialogState extends State<ProductFormDialog> {
     }
     if (_scrollCtrl.hasClients) {
       final max = _scrollCtrl.position.maxScrollExtent;
-      final est = (max * (index / 5)).clamp(0.0, max);
+      final est = (max * (index / 4)).clamp(0.0, max);
       _scrollCtrl.animateTo(est, duration: const Duration(milliseconds: 260), curve: Curves.easeOutCubic).then((_) {
         if (!mounted) return;
         final delayedCtx = _sectionKeys[index].currentContext;

@@ -59,8 +59,7 @@ void main() {
           },
         ],
         'filters': {'fabric': 'Pure Cotton', 'fit': 'Regular Fit'},
-        'shipping': {'weight': 0.4, 'length': 30, 'width': 22, 'height': 4, 'isFreeDelivery': true},
-        'policies': {'warrantyPeriod': 'No Warranty', 'returnPolicy': '7 Days Return & Exchange'},
+        'shipping': {'weight': 400},
       };
 
       final linked = ProductFormState.listFromProductJson(apiJson);
@@ -227,8 +226,6 @@ void main() {
                 ),
                 const SizedBox(height: 16),
                 ShippingSection(form: form, onChanged: () {}),
-                const SizedBox(height: 16),
-                PoliciesSection(form: form, onChanged: () {}),
               ],
             ),
           ),
@@ -239,7 +236,7 @@ void main() {
 
     expect(find.text('Apply to All Sizes'), findsOneWidget);
     expect(find.text('Wash & Care Instructions'), findsOneWidget);
-    expect(find.text('Warranty Coverage'), findsOneWidget);
+    expect(find.text('Net Weight (gms)'), findsOneWidget);
   });
 
   testWidgets('PhotoStudioStep shows Ready badge on local photo selection and allows Continue without uploading yet', (tester) async {
@@ -399,7 +396,7 @@ void main() {
     final form = ProductFormState(
       name: 'Royal Indigo Kurta',
       brand: 'Ma Baba Signature',
-      isFreeDelivery: true,
+      weight: '450',
     );
     form.singleProductColour = 'Indigo';
     form.singleProductSizes.add(
@@ -434,13 +431,12 @@ void main() {
     expect(find.text('Storefront Live Preview'), findsOneWidget);
     expect(find.text('Royal Indigo Kurta'), findsOneWidget);
     expect(find.text('50% OFF'), findsOneWidget);
-    expect(find.text('Free Delivery Eligible'), findsOneWidget);
+    expect(find.text('Net Weight: 450 gms'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('PoliciesSection and ShippingSection keep Free Delivery badge synced and render Trust Bar Preview', (tester) async {
+  testWidgets('ShippingSection updates Net Weight (gms) without errors', (tester) async {
     final form = ProductFormState();
-    expect(form.serviceBadges, ['Easy Exchange', 'Cash on Delivery', '100% Original Product']);
 
     await tester.pumpWidget(
       MaterialApp(
@@ -448,29 +444,16 @@ void main() {
         home: Scaffold(
           body: SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                ShippingSection(form: form, onChanged: () {}),
-                const SizedBox(height: 12),
-                PoliciesSection(form: form, onChanged: () {}),
-              ],
-            ),
+            child: ShippingSection(form: form, onChanged: () {}),
           ),
         ),
       ),
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('STOREFRONT TRUST BAR PREVIEW'), findsOneWidget);
-    await tester.tap(find.text('Free Delivery Eligible').first);
+    await tester.enterText(find.widgetWithText(TextField, 'Net Weight (gms)'), '350');
     await tester.pumpAndSettle();
-    expect(form.isFreeDelivery, isTrue);
-    expect(form.serviceBadges.contains('Free Delivery'), isTrue);
-
-    await tester.enterText(find.widgetWithText(TextField, 'Add custom badge (e.g. Express 24h Dispatch, Handcrafted Jaipur)...'), 'Gift Wrapped');
-    await tester.tap(find.text('Add Badge'));
-    await tester.pumpAndSettle();
-    expect(form.serviceBadges.contains('Gift Wrapped'), isTrue);
+    expect(form.weight, '350');
     expect(tester.takeException(), isNull);
   });
 
@@ -517,7 +500,7 @@ void main() {
 
     expect(find.text('Show "NEW" Arrival Badge on Storefront'), findsOneWidget);
     expect(find.text('Product Video URL (Optional)'), findsOneWidget);
-    expect(find.text('Package Type'), findsOneWidget);
+    expect(find.text('Net Weight (gms)'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -145,17 +145,7 @@ void syncRootFieldsToLinkedVariants(List<ProductFormState> linkedProducts) {
     item.washCare = List<String>.from(r.washCare);
     item.packageContents = List<String>.from(r.packageContents);
     item.productVideoUrl = r.productVideoUrl;
-    item.shippingClass = r.shippingClass;
     item.weight = r.weight;
-    item.length = r.length;
-    item.width = r.width;
-    item.height = r.height;
-    item.packageType = r.packageType;
-    item.fragile = r.fragile;
-    item.isFreeDelivery = r.isFreeDelivery;
-    item.warrantyPeriod = r.warrantyPeriod;
-    item.returnPolicy = r.returnPolicy;
-    item.serviceBadges = List<String>.from(r.serviceBadges);
     item.tags = List<String>.from(r.tags);
     item.fabric = r.fabric;
     item.fit = r.fit;

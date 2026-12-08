@@ -18,15 +18,7 @@ class OrderDetailScreen extends StatefulWidget {
 }
 
 class _OrderDetailScreenState extends State<OrderDetailScreen> {
-  static const List<({String name, String urlTemplate})> _courierPresets = [
-    (name: 'Delhivery', urlTemplate: 'https://www.delhivery.com/track-v2/package/{awb}'),
-    (name: 'Shadowfax', urlTemplate: 'https://tracker.shadowfax.in/#/track/{awb}'),
-    (name: 'BlueDart', urlTemplate: 'https://www.bluedart.com/tracking?trackFor=0&trackNo={awb}'),
-    (name: 'Xpressbees', urlTemplate: 'https://www.xpressbees.com/shipment/tracking?awbNo={awb}'),
-    (name: 'DTDC', urlTemplate: 'https://www.dtdc.in/trace.asp'),
-    (name: 'Shiprocket', urlTemplate: 'https://www.shiprocket.in/shipment-tracking/'),
-    (name: 'India Post', urlTemplate: 'https://www.indiapost.gov.in/_layouts/15/dop.portal.tracking/trackconsignment.aspx'),
-  ];
+  static const String _delhiveryTrackingTemplate = 'https://www.delhivery.com/track-v2/package/{awb}';
 
   static const List<String> _milestoneSteps = [
     'Placed',
@@ -39,6 +31,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   Map<String, dynamic>? _order;
   bool _loading = true;
   bool _acting = false;
+  bool _fetchingWaybill = false;
   bool _trackingUrlEdited = false;
   String? _loadError;
   bool _isNotFound = false;
@@ -69,7 +62,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   void _syncShipmentControllers(Map<String, dynamic> data) {
     final ship = (data['shipment'] as Map?) ?? {};
-    _carrierCtrl.text = (ship['carrier'] ?? '').toString();
+    final rawCarrier = (ship['carrier'] ?? ship['courier'] ?? '').toString().trim();
+    _carrierCtrl.text = rawCarrier.isEmpty ? 'Delhivery' : rawCarrier;
     _trackingCtrl.text = (ship['trackingNumber'] ?? '').toString();
     _trackingUrlCtrl.text = (ship['trackingUrl'] ?? '').toString();
     _estDeliveryCtrl.text = (ship['estimatedDelivery'] ?? '').toString();
@@ -80,11 +74,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   String _autoTrackingUrl(String carrier, String awb) {
     final cleanAwb = awb.trim();
     if (cleanAwb.isEmpty) return '';
-    final match = _courierPresets
-        .where((c) => c.name.toLowerCase() == carrier.trim().toLowerCase())
-        .firstOrNull;
-    if (match == null) return '';
-    return match.urlTemplate.replaceAll('{awb}', Uri.encodeComponent(cleanAwb));
+    final cNorm = carrier.trim().toLowerCase();
+    if (cNorm.isEmpty || cNorm == 'delhivery') {
+      return _delhiveryTrackingTemplate.replaceAll('{awb}', Uri.encodeComponent(cleanAwb));
+    }
+    return '';
   }
 
   void _maybeRefreshAutoUrl() {
@@ -512,6 +506,45 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       if (mounted) showAppToast(context, ApiClient.readableError(e), isError: true);
     } finally {
       if (mounted) setState(() => _acting = false);
+    }
+  }
+
+  Future<void> _fetchDelhiveryWaybill() async {
+    setState(() => _fetchingWaybill = true);
+    try {
+      final res = await ApiClient.instance.dio.post(
+        '/admin/orders/${widget.orderId}/fetch-waybill',
+        data: const {'force': false},
+      );
+      final json = ApiClient.unwrapMap(res);
+      final data = Map<String, dynamic>.from((json['data'] as Map?) ?? {});
+      final waybill = (data['waybill'] ?? '').toString().trim();
+      final carrier = (data['carrier'] ?? 'Delhivery').toString().trim();
+      final trackUrl = (data['trackingUrl'] ?? '').toString().trim();
+      final alreadyExists = data['alreadyExists'] == true;
+      if (waybill.isNotEmpty && mounted) {
+        setState(() {
+          _carrierCtrl.text = carrier.isEmpty ? 'Delhivery' : carrier;
+          _trackingCtrl.text = waybill;
+          if (trackUrl.isNotEmpty) {
+            _trackingUrlCtrl.text = trackUrl;
+            _trackingUrlEdited = true;
+          } else {
+            _trackingUrlEdited = false;
+            _maybeRefreshAutoUrl();
+          }
+        });
+        showAppToast(
+          context,
+          alreadyExists
+              ? 'Existing AWB $waybill loaded.'
+              : 'Delhivery WayBill $waybill fetched — click Save Shipment to dispatch.',
+        );
+      }
+    } catch (e) {
+      if (mounted) showAppToast(context, ApiClient.readableError(e), isError: true);
+    } finally {
+      if (mounted) setState(() => _fetchingWaybill = false);
     }
   }
 
@@ -1275,29 +1308,6 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               ),
             ],
             const SizedBox(height: 12),
-            Text('Quick Courier Preset', style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: c.textMuted)),
-            const SizedBox(height: 6),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: _courierPresets.map((preset) {
-                final selected = _carrierCtrl.text.trim().toLowerCase() == preset.name.toLowerCase();
-                return ChoiceChip(
-                  label: Text(preset.name, style: const TextStyle(fontSize: 11)),
-                  selected: selected,
-                  onSelected: isLocked
-                      ? null
-                      : (_) {
-                          setState(() {
-                            _carrierCtrl.text = preset.name;
-                            _trackingUrlEdited = false;
-                            _maybeRefreshAutoUrl();
-                          });
-                        },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 12),
             TextField(
               controller: _carrierCtrl,
               enabled: !isLocked,
@@ -1305,11 +1315,33 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               onChanged: (_) => _maybeRefreshAutoUrl(),
             ),
             const SizedBox(height: 10),
-            TextField(
-              controller: _trackingCtrl,
-              enabled: !isLocked,
-              decoration: const InputDecoration(labelText: 'Tracking / AWB Number *'),
-              onChanged: (_) => _maybeRefreshAutoUrl(),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _trackingCtrl,
+                    enabled: !isLocked,
+                    decoration: const InputDecoration(labelText: 'Tracking / AWB Number *'),
+                    onChanged: (_) => _maybeRefreshAutoUrl(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: (_acting || _fetchingWaybill || isLocked) ? null : _fetchDelhiveryWaybill,
+                    icon: _fetchingWaybill
+                        ? const SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.qr_code_2_rounded, size: 16),
+                    label: Text(_fetchingWaybill ? 'Fetching...' : 'Fetch WayBill'),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 10),
             TextField(

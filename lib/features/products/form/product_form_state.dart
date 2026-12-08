@@ -40,23 +40,8 @@ class ProductFormState {
   List<MediaItem> media;
   String productVideoUrl;
 
-  // Shipping
-  String shippingClass;
+  // Weight
   String weight;
-  String length;
-  String width;
-  String height;
-  String packageType;
-  bool fragile;
-  bool isFreeDelivery;
-  int dispatchDays;
-  bool codEligible;
-  String deliveryNote;
-
-  // Policies
-  String warrantyPeriod;
-  String returnPolicy;
-  List<String> serviceBadges;
 
   // Filters & Category Attributes
   List<String> tags;
@@ -102,20 +87,7 @@ class ProductFormState {
     List<String>? packageContents,
     List<MediaItem>? media,
     this.productVideoUrl = '',
-    this.shippingClass = 'Standard',
     this.weight = '',
-    this.length = '',
-    this.width = '',
-    this.height = '',
-    this.packageType = 'Box',
-    this.fragile = false,
-    this.isFreeDelivery = false,
-    this.dispatchDays = 0,
-    this.codEligible = true,
-    this.deliveryNote = '',
-    this.warrantyPeriod = 'No Warranty',
-    this.returnPolicy = '7 Days Return & Exchange',
-    List<String>? serviceBadges,
     List<String>? tags,
     this.fabric = '',
     this.pattern = '',
@@ -137,7 +109,6 @@ class ProductFormState {
         washCare = washCare ?? [],
         packageContents = packageContents ?? [],
         media = media ?? [],
-        serviceBadges = serviceBadges ?? ['Easy Exchange', 'Cash on Delivery', '100% Original Product'],
         tags = tags ?? [];
 
   ProductFormState copyWithColourVariant({String? newColour}) {
@@ -174,20 +145,7 @@ class ProductFormState {
       packageContents: List<String>.from(packageContents),
       media: <MediaItem>[],
       productVideoUrl: productVideoUrl,
-      shippingClass: shippingClass,
       weight: weight,
-      length: length,
-      width: width,
-      height: height,
-      packageType: packageType,
-      fragile: fragile,
-      isFreeDelivery: isFreeDelivery,
-      dispatchDays: dispatchDays,
-      codEligible: codEligible,
-      deliveryNote: deliveryNote,
-      warrantyPeriod: warrantyPeriod,
-      returnPolicy: returnPolicy,
-      serviceBadges: List<String>.from(serviceBadges),
       tags: List<String>.from(tags),
       fabric: fabric,
       pattern: pattern,

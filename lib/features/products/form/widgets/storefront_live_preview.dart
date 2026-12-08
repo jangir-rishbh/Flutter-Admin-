@@ -216,52 +216,25 @@ class StorefrontLivePreview extends StatelessWidget {
                     }).toList(),
                   ),
                 ],
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Icon(
-                      root.shippingClass == 'Express'
-                          ? Icons.bolt_rounded
-                          : (root.isFreeDelivery || root.shippingClass == 'Free Shipping'
-                              ? Icons.local_shipping_outlined
-                              : Icons.verified_outlined),
-                      size: 13.5,
-                      color: root.shippingClass == 'Express' ? const Color(0xFFB45309) : const Color(0xFF15803D),
-                    ),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        root.shippingClass == 'Express'
-                            ? (root.isFreeDelivery ? 'Express 24h Dispatch • Free Delivery' : 'Express 24h Dispatch')
-                            : (root.isFreeDelivery || root.shippingClass == 'Free Shipping'
-                                ? 'Free Delivery Eligible'
-                                : root.returnPolicy),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
+                if (root.weight.trim().isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Icon(
+                        Icons.scale_outlined,
+                        size: 13.5,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 5),
+                      Text(
+                        'Net Weight: ${root.weight.trim()} gms',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
-                          color: root.shippingClass == 'Express' ? const Color(0xFFB45309) : const Color(0xFF15803D),
+                          color: cs.onSurfaceVariant,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                if (root.serviceBadges.isNotEmpty) ...[
-                  const SizedBox(height: 6),
-                  Wrap(
-                    spacing: 4,
-                    runSpacing: 4,
-                    children: root.serviceBadges.take(3).map((b) {
-                      return Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerHighest.withValues(alpha: 0.6),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: Text(b, style: TextStyle(fontSize: 9.5, color: cs.onSurfaceVariant, fontWeight: FontWeight.w600)),
-                      );
-                    }).toList(),
+                    ],
                   ),
                 ],
               ],

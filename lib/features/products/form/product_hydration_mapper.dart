@@ -61,7 +61,6 @@ List<ProductFormState> hydrateProductsFromJson(Map<String, dynamic> p) {
   final rawDesc = asProductMap(p['descriptions']);
   final rawInv = asProductMap(p['inventory']);
   final rawShipping = asProductMap(p['shipping']);
-  final rawPolicies = asProductMap(p['policies']);
   final rawFilters = asProductMap(p['filters']);
   final rawMeas = asProductMap(p['sizeMeasurements'] ?? p['size_measurements']);
   final rawSizePricing = asProductMap(p['sizePricing'] ?? p['size_pricing']);
@@ -134,9 +133,6 @@ List<ProductFormState> hydrateProductsFromJson(Map<String, dynamic> p) {
       ? parseSizesForVariant(variants.first as Map, 0, (p['sku'] ?? '').toString())
       : <SingleProductSizeRow>[];
 
-  final isFree = rawShipping['isFreeDelivery'] == true || p['isFreeDelivery'] == true;
-  final badges = safeProductStringList(rawPolicies['serviceBadges'] ?? rawPolicies['service_badges'] ?? p['serviceBadges']);
-
   final rawStatus = (p['status'] ?? 'active').toString().toLowerCase();
   final normStatus = (rawStatus == 'draft' || rawStatus == 'archived') ? rawStatus : 'active';
 
@@ -167,24 +163,17 @@ List<ProductFormState> hydrateProductsFromJson(Map<String, dynamic> p) {
     packageContents: safeProductStringList(p['packageContents'] ?? rawDesc['packageContents'] ?? rawDesc['package_contents']),
     media: mediaItems,
     productVideoUrl: pickProductStr([p['videoUrl'], p['video_url']]),
-    shippingClass: pickProductStr([rawShipping['shippingClass'], rawShipping['shipping_class']], fallback: isFree ? 'Free Shipping' : 'Standard'),
-    weight: pickProductStr([rawShipping['weight']]),
-    length: pickProductStr([rawShipping['length']]),
-    width: pickProductStr([rawShipping['width']]),
-    height: pickProductStr([rawShipping['height']]),
-    packageType: pickProductStr([rawShipping['packageType'], rawShipping['package_type']], fallback: 'Box'),
-    fragile: rawShipping['fragile'] == true,
-    isFreeDelivery: isFree,
-    dispatchDays: (rawShipping['dispatchDays'] ?? rawShipping['dispatch_days'] as num?)?.toInt() ?? 0,
-    codEligible: rawShipping['codEligible'] != false && rawShipping['cod_eligible'] != false,
-    deliveryNote: pickProductStr([rawShipping['deliveryNote'], rawShipping['delivery_note']]),
-    warrantyPeriod: pickProductStr([rawPolicies['warrantyPeriod'], rawPolicies['warranty_period']], fallback: 'No Warranty'),
-    returnPolicy: pickProductStr([rawPolicies['returnPolicy'], rawPolicies['return_policy']], fallback: '7 Days Return & Exchange'),
-    serviceBadges: badges.isNotEmpty
-        ? badges
-        : (isFree
-            ? ['Free Delivery', 'Cash on Delivery', '100% Original Product']
-            : ['Easy Exchange', 'Cash on Delivery', '100% Original Product']),
+    weight: (() {
+      final rawW = pickProductStr([rawShipping['weight']]);
+      final numW = double.tryParse(rawW);
+      if (numW != null && numW > 0 && numW < 20) {
+        return (numW * 1000).round().toString();
+      }
+      if (numW != null && numW == numW.roundToDouble()) {
+        return numW.round().toString();
+      }
+      return rawW;
+    })(),
     tags: safeProductStringList(p['tags'] ?? rawFilters['tags']),
     fabric: pickProductStr([rawFilters['fabric'], p['fabric'], specMap['fabric']]),
     pattern: pickProductStr([rawFilters['pattern'], p['pattern'], specMap['pattern']]),
